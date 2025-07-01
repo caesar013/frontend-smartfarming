@@ -1,0 +1,20 @@
+services:
+  # The name of our service
+  frontend:
+    # Build the image from the Dockerfile in the current directory
+    build: .
+    # Name for the container
+    container_name: my-vue-app-container
+    # Port mapping: Connect port 5173 on your machine to port 5173 in the container
+    ports:
+      - "5173:5173"
+    # Volume mapping for hot-reloading
+    # This links your local files to the container's files
+    volumes:
+      # Syncs the entire project folder, except node_modules
+      - .:/home/node/app
+      # This prevents the local node_modules from overwriting the container's
+      - /home/node/app/node_modules
+    # Environment variable to help with file change detection in some systems
+    environment:
+      - CHOKIDAR_USEPOLLING=true
