@@ -1,10 +1,10 @@
 services:
   # The name of our service
-  frontend:
+  fe-sf:
     # Build the image from the Dockerfile in the current directory
     build: .
     # Name for the container
-    container_name: my-vue-app-container
+    container_name: fe-sf
     # Port mapping: Connect port 5173 on your machine to port 5173 in the container
     ports:
       - "5173:5173"
