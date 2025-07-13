@@ -145,7 +145,7 @@ const handleLogin = async () => {
     // Encode the email and password for basic auth
     const credentials = btoa(`${email.value}:${password.value}`)
     // Make a POST request to your login endpoint
-    const response = await fetch('http://localhost:3333/auth/login', {
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
