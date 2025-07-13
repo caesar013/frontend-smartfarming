@@ -1,0 +1,169 @@
+<template>
+  <!-- Main container with relative positioning -->
+  <div class="relative min-h-screen bg-gray-100">
+
+    <!-- Full-screen background image -->
+    <img src="@/assets/login.jpg" alt="Background" class="absolute inset-0 w-full h-full object-cover">
+
+    <!-- Form Panel on the right -->
+    <div class="absolute inset-y-0 right-0 w-full md:w-1/2 lg:w-2/5 bg-white flex flex-col justify-between p-8 sm:p-12 shadow-2xl overflow-y-auto">
+
+      <!-- Vertically centered form content -->
+      <div class="w-full max-w-md mx-auto my-auto">
+        <div class="text-left mb-10">
+          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Create Account</h1>
+          <p class="text-gray-500 mt-2">Join us and start your journey!</p>
+        </div>
+        <form @submit.prevent="handleRegister">
+          <!-- Error Message Display -->
+          <div v-if="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
+            <span class="block sm:inline">{{ errorMessage }}</span>
+          </div>
+
+          <div class="mb-4">
+            <input
+              type="text"
+              id="username"
+              v-model="username"
+              placeholder="Username"
+              class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
+              required
+            >
+          </div>
+          <div class="mb-4">
+            <input
+              type="text"
+              id="fullname"
+              v-model="fullname"
+              placeholder="Full Name"
+              class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
+              required
+            >
+          </div>
+          <div class="mb-4">
+            <input
+              type="email"
+              id="email"
+              v-model="email"
+              placeholder="Email address"
+              class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
+              required
+            >
+          </div>
+          <div class="mb-4">
+            <input
+              type="password"
+              id="password"
+              v-model="password"
+              placeholder="Password"
+              class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
+              required
+            >
+          </div>
+          <div class="mb-6">
+            <input
+              type="password"
+              id="password_confirmation"
+              v-model="password_confirmation"
+              placeholder="Confirm Password"
+              class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
+              required
+            >
+          </div>
+
+          <div class="flex flex-col items-center">
+            <button
+              type="submit"
+              :disabled="isLoading"
+              class="bg-brand-primary hover:bg-opacity-90 text-white font-bold py-3 px-6 rounded-lg w-full focus:outline-none focus:shadow-outline transition duration-300 disabled:bg-gray-400"
+            >
+              <span v-if="isLoading">Creating Account...</span>
+              <span v-else>SIGN UP</span>
+            </button>
+            <RouterLink to="/login" class="inline-block align-baseline font-bold text-sm text-gray-500 hover:text-brand-primary mt-4">
+              Already have an account? Sign In
+            </RouterLink>
+          </div>
+        </form>
+      </div>
+
+      <!-- Footer -->
+      <div class="text-center text-gray-500 text-xs mt-8 flex-shrink-0">
+        <p>&copy;2025 Agrilink</p>
+        <p>Powered by Politeknik Negeri Malang</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { RouterLink, useRouter } from 'vue-router';
+
+// Reactive variables for registration form
+const username = ref('');
+const fullname = ref('');
+const email = ref('');
+const password = ref('');
+const password_confirmation = ref('');
+const isLoading = ref(false);
+const errorMessage = ref('');
+
+const router = useRouter();
+
+// Handles the registration form submission
+const handleRegister = async () => {
+  isLoading.value = true;
+  errorMessage.value = '';
+
+  // Basic validation: check if passwords match
+  if (password.value !== password_confirmation.value) {
+    errorMessage.value = "Passwords do not match.";
+    isLoading.value = false;
+    return;
+  }
+
+  try {
+    const response = await fetch('http://localhost:3333/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        username: username.value,
+        fullname: fullname.value,
+        email: email.value,
+        password: password.value,
+        password_confirmation: password_confirmation.value,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'An error occurred during registration.');
+    }
+
+    // On success, maybe redirect to login page with a success message
+    router.push('/login');
+
+  } catch (error) {
+    errorMessage.value = error.message;
+  } finally {
+    isLoading.value = false;
+  }
+
+
+  // For now, just simulate a delay
+  setTimeout(() => {
+    isLoading.value = false;
+    // On a real success, you would redirect the user
+    // router.push('/');
+  }, 1500);
+};
+</script>
+
+<style scoped>
+/* Scoped styles can be added here if needed */
+</style>
