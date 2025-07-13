@@ -7,6 +7,12 @@ WORKDIR /home/node/app
 # Copy package.json and package-lock.json to leverage Docker cache
 COPY package*.json ./
 
+# Change ownership of the working directory to the node user
+RUN chown -R node:node /home/node/app
+
+# Switch to the node user
+USER node
+
 # Install project dependencies
 RUN npm ci
 

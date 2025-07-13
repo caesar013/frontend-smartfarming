@@ -1,0 +1,30 @@
+# Dependencies - Should be installed fresh inside the container
+/node_modules
+
+# Build output - Generated during the build process
+/dist
+
+# Vite cache - Temporary files for the dev server
+/.vite
+
+# Logs - Contain environment-specific error details
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment variables - Should never be in the image for security
+.env.local
+.env.*.local
+
+# IDE and editor configuration - Developer-specific settings
+.vscode
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# OS-generated files
+.DS_Store
+Thumbs.db
