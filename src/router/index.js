@@ -45,7 +45,7 @@ const routes = [
       {
         path: 'batch', // Becomes /app/batch
         name: 'batch',
-        component: { template: '<h1 class="text-2xl font-bold">Kelola Batch Tanaman Page</h1>' },
+        component: () => import('../views/PlantingBatchView.vue'),
         meta: { title: 'Kelola Batch - Agrilink Vocpro' }
       }
     ]
