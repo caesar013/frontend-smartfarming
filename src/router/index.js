@@ -7,13 +7,13 @@ const routes = [
     path: '/login',
     name: 'login',
     component: () => import('../views/LoginView.vue'),
-    meta: { title: 'Login - Agrilink Vocpro' }
+    meta: { title: 'Login - Agrilink Vocpro' },
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('../views/RegisterView.vue'),
-    meta: { title: 'Register - Agrilink Vocpro' }
+    meta: { title: 'Register - Agrilink Vocpro' },
   },
 
   // --- AUTHENTICATED ROUTES ---
@@ -28,35 +28,41 @@ const routes = [
         path: 'dashboard', // Becomes /app/dashboard
         name: 'dashboard',
         component: () => import('../views/DashboardView.vue'),
-        meta: { title: 'Dashboard - Agrilink Vocpro' }
+        meta: { title: 'Dashboard - Agrilink Vocpro' },
       },
       {
         path: 'control-history', // Becomes /app/control-history
         name: 'control-history',
         component: () => import('../views/ControlHistoryView.vue'),
-        meta: { title: 'Riwayat Kontrol - Agrilink Vocpro' }
+        meta: { title: 'Riwayat Kontrol - Agrilink Vocpro' },
       },
       {
         path: 'history', // Becomes /app/history
         name: 'history',
         component: () => import('../views/SensorHistoryView.vue'),
-        meta: { title: 'Data Historis - Agrilink Vocpro' }
+        meta: { title: 'Data Historis - Agrilink Vocpro' },
       },
       {
         path: 'batch', // Becomes /app/batch
         name: 'batch',
         component: () => import('../views/PlantingBatchView.vue'),
-        meta: { title: 'Kelola Batch - Agrilink Vocpro' }
-      }
-    ]
+        meta: { title: 'Kelola Batch - Agrilink Vocpro' },
+      },
+      {
+        path: 'automation',
+        name: 'automation',
+        component: () => import('../views/AutomationView.vue'),
+        meta: { title: 'Automation - Agrilink Vocpro' },
+      },
+    ],
   },
 
   // --- ROOT REDIRECT ---
   // Redirects the base URL to the authenticated app section
   {
     path: '/',
-    redirect: '/app'
-  }
+    redirect: '/app',
+  },
 ]
 
 const router = createRouter({
@@ -66,26 +72,26 @@ const router = createRouter({
 
 // Navigation Guard
 router.beforeEach((to, from, next) => {
-  const loggedIn = localStorage.getItem('authToken');
-  const requiresAuth = to.matched.some(record => record.meta.requiresAuth);
+  const loggedIn = localStorage.getItem('authToken')
+  const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
 
   // If route requires auth and user is not logged in, redirect to login
   if (requiresAuth && !loggedIn) {
-    next({ name: 'login' });
+    next({ name: 'login' })
   }
   // If route is login/register and user IS logged in, redirect to dashboard
   else if (['login', 'register'].includes(to.name) && loggedIn) {
-    next({ name: 'dashboard' });
+    next({ name: 'dashboard' })
   }
   // Otherwise, allow navigation
   else {
-    next();
+    next()
   }
-});
+})
 
 // Title Guard
 router.afterEach((to) => {
-  document.title = to.meta.title || 'Agrilink Vocpro';
-});
+  document.title = to.meta.title || 'Agrilink Vocpro'
+})
 
 export default router
