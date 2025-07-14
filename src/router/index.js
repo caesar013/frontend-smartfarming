@@ -1,53 +1,62 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginView from '@/views/LoginView.vue'
-import RegisterView from '@/views/RegisterView.vue'
-import AppLayout from '@/layouts/AppLayout.vue'
-import DashboardView from '@/views/DashboardView.vue'
+import AppLayout from '../layouts/AppLayout.vue'
 
 const routes = [
-  {
-    path: '/',
-    redirect: '/login',
-  },
+  // --- PUBLIC ROUTES ---
   {
     path: '/login',
     name: 'login',
-    component: LoginView,
-    meta: {
-      title: 'Login - Agrilink Vocpro',
-    },
+    component: () => import('../views/LoginView.vue'),
+    meta: { title: 'Login - Agrilink Vocpro' }
   },
   {
     path: '/register',
     name: 'register',
-    component: RegisterView,
-    meta: {
-      title: 'Register - Agrilink Vocpro',
-    },
+    component: () => import('../views/RegisterView.vue'),
+    meta: { title: 'Register - Agrilink Vocpro' }
   },
-  // Authenticated routes
+
+  // --- AUTHENTICATED ROUTES ---
+  // All routes are now grouped under the /app prefix
   {
-    path: '/dashboard',
-    component: AppLayout, // Use the layout for all child routes
-    meta: { requiresAuth: true }, // This meta field marks routes that need authentication
+    path: '/app', // The new parent path
+    component: AppLayout,
+    redirect: '/app/dashboard', // Redirect to the new dashboard path
+    meta: { requiresAuth: true },
     children: [
       {
-        path: '', // Default child route for /dashboard
+        path: 'dashboard', // Becomes /app/dashboard
         name: 'dashboard',
-        component: DashboardView,
-        meta: {
-          title: 'Dashboard - Agrilink Vocpro',
-        },
+        component: () => import('../views/DashboardView.vue'),
+        meta: { title: 'Dashboard - Agrilink Vocpro' }
       },
-      // You can add other authenticated routes here later
-      // {
-      //   path: '/history',
-      //   name: 'history',
-      //   component: () => import('../views/HistoryView.vue'),
-      //   meta: { title: 'History - Agrilink Vocpro' }
-      // }
-    ],
+      {
+        path: 'control-history', // Becomes /app/control-history
+        name: 'control-history',
+        component: () => import('../views/ControlHistoryView.vue'),
+        meta: { title: 'Riwayat Kontrol - Agrilink Vocpro' }
+      },
+      {
+        path: 'history', // Becomes /app/history
+        name: 'history',
+        component: { template: '<h1 class="text-2xl font-bold">Data Historis Page</h1>' },
+        meta: { title: 'Data Historis - Agrilink Vocpro' }
+      },
+      {
+        path: 'batch', // Becomes /app/batch
+        name: 'batch',
+        component: { template: '<h1 class="text-2xl font-bold">Kelola Batch Tanaman Page</h1>' },
+        meta: { title: 'Kelola Batch - Agrilink Vocpro' }
+      }
+    ]
   },
+
+  // --- ROOT REDIRECT ---
+  // Redirects the base URL to the authenticated app section
+  {
+    path: '/',
+    redirect: '/app'
+  }
 ]
 
 const router = createRouter({
@@ -55,36 +64,28 @@ const router = createRouter({
   routes,
 })
 
-// This navigation guard will run before each route change
+// Navigation Guard
 router.beforeEach((to, from, next) => {
-  const loggedIn = localStorage.getItem('authToken')
+  const loggedIn = localStorage.getItem('authToken');
+  const requiresAuth = to.matched.some(record => record.meta.requiresAuth);
 
-  if (to.matched.some((record) => record.meta.requiresAuth)) {
-    // If the route requires authentication and the user is not logged in
-    if (!loggedIn) {
-      // Redirect to the login page
-      next({ name: 'login' })
-    } else {
-      // User is authenticated, proceed to the route
-      next()
-    }
-  } else {
-    // If the route does not require authentication, proceed to the route
-    next()
+  // If route requires auth and user is not logged in, redirect to login
+  if (requiresAuth && !loggedIn) {
+    next({ name: 'login' });
   }
-
-  // Update page title
-  const nearestWithTitle = to.matched
-    .slice()
-    .reverse()
-    .find((r) => r.meta && r.meta.title)
-
-  if (nearestWithTitle) {
-    document.title = nearestWithTitle.meta.title
-  } else {
-    // Set a default title if the route doesn't have one
-    document.title = 'Agrilink Vocpro'
+  // If route is login/register and user IS logged in, redirect to dashboard
+  else if (['login', 'register'].includes(to.name) && loggedIn) {
+    next({ name: 'dashboard' });
   }
-})
+  // Otherwise, allow navigation
+  else {
+    next();
+  }
+});
+
+// Title Guard
+router.afterEach((to) => {
+  document.title = to.meta.title || 'Agrilink Vocpro';
+});
 
 export default router

@@ -171,7 +171,7 @@ const handleLogin = async () => {
     console.log('Login successful and token saved!')
 
     // Redirect to a protected route, like a dashboard
-    router.push('/dashboard')
+    router.push('/app/dashboard')
   } catch (error) {
     // --- ERROR ---
     // If an error occurs, display it to the user
