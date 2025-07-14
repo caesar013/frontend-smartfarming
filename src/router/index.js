@@ -54,6 +54,12 @@ const routes = [
         component: () => import('../views/AutomationView.vue'),
         meta: { title: 'Automation - Agrilink Vocpro' },
       },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: () => import('../views/ProfileView.vue'),
+        meta: { title: 'My Profile - Agrilink Vocpro' },
+      },
     ],
   },
 

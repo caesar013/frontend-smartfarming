@@ -134,46 +134,16 @@
         </ul>
       </nav>
       <div class="p-4 border-t border-white border-opacity-20">
-        <div class="flex items-center">
-          <svg
-            class="w-10 h-10 mr-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-            ></path>
-          </svg>
+        <!-- Make the entire user block a link to the profile page -->
+        <RouterLink to="/app/profile" class="flex items-center group">
+          <svg class="w-10 h-10 mr-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
           <div class="flex-grow">
-            <!-- DYNAMIC USER NAME -->
-            <p class="font-semibold">{{ user?.fullname ?? 'Loading...' }}</p>
+            <p class="font-semibold group-hover:underline">{{ user?.fullname ?? 'Loading...' }}</p>
           </div>
-          <button
-            @click="logout"
-            title="Logout"
-            class="text-white hover:text-red-400 p-2 rounded-full hover:bg-white hover:bg-opacity-10"
-          >
-            <svg
-              class="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-              ></path>
-            </svg>
+          <button @click.stop.prevent="logout" title="Logout" class="text-white hover:text-red-400 p-2 rounded-full hover:bg-white hover:bg-opacity-10 z-10">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
           </button>
-        </div>
+        </RouterLink>
       </div>
     </aside>
 
