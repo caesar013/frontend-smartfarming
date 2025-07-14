@@ -307,11 +307,8 @@ watch(dateRange, (newVal) => {
   if (startStr) {
     // Create a date object representing the start of the day in the user's LOCAL timezone
     const localStartDate = new Date(startStr)
-    console.log('Start Date:', localStartDate)
     localStartDate.setHours(0, 0, 0, 0) // Set to midnight local time
-    console.log('Start Date2:', localStartDate)
     filters.value.startDate = localStartDate.toISOString() // Convert to UTC ISO string for the API
-    console.log('Start Date:', filters.value.startDate)
   } else {
     filters.value.startDate = ''
   }
@@ -319,10 +316,8 @@ watch(dateRange, (newVal) => {
   if (endStr || startStr) {
     // Use the end date if available, otherwise use the start date
     const localEndDate = new Date(endStr || startStr)
-    console.log('Start Date:', localEndDate)
     localEndDate.setHours(23, 59, 59, 999) // Set to the very end of the day local time
     filters.value.endDate = localEndDate.toISOString() // Convert to UTC ISO string for the API
-    console.log('End Date:', filters.value.endDate)
   } else {
     filters.value.endDate = ''
   }
