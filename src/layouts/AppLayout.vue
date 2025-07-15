@@ -219,6 +219,30 @@
                 <span>Manage Actuator Types</span>
               </RouterLink>
             </li>
+            <li class="mb-2">
+              <RouterLink
+                to="/app/admin/actuators"
+                class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
+                active-class="bg-white bg-opacity-20"
+              >
+                <!-- Icon for Actuators -->
+                <svg
+                  class="w-6 h-6 mr-3 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  ></path>
+                </svg>
+                <span>Manage Actuators</span>
+              </RouterLink>
+            </li>
           </ul>
         </div>
       </nav>

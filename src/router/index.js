@@ -80,6 +80,12 @@ const routes = [
         component: () => import('../views/admin/ActuatorTypeView.vue'),
         meta: { title: 'Manage Actuator Types', requiresAdmin: true },
       },
+      {
+        path: 'admin/actuators',
+        name: 'admin-actuators',
+        component: () => import('../views/admin/ActuatorView.vue'),
+        meta: { title: 'Manage Actuators', requiresAdmin: true },
+      },
     ],
   },
 
