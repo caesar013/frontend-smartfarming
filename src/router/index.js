@@ -74,6 +74,12 @@ const routes = [
         component: () => import('../views/admin/BedLocationView.vue'),
         meta: { title: 'Manage Locations', requiresAdmin: true },
       },
+      {
+        path: 'admin/actuator-types',
+        name: 'admin-actuator-types',
+        component: () => import('../views/admin/ActuatorTypeView.vue'),
+        meta: { title: 'Manage Actuator Types', requiresAdmin: true },
+      },
     ],
   },
 
