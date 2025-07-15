@@ -15,6 +15,12 @@ const routes = [
     component: () => import('../views/RegisterView.vue'),
     meta: { title: 'Register - Agrilink Vocpro' },
   },
+  {
+    path: '/accept-invitation',
+    name: 'accept-invitation',
+    component: () => import('../views/AcceptInvitationView.vue'),
+    meta: { title: 'Accept Invitation - Agrilink Vocpro' },
+  },
 
   // --- AUTHENTICATED ROUTES ---
   // All routes are now grouped under the /app prefix
@@ -85,6 +91,12 @@ const routes = [
         name: 'admin-actuators',
         component: () => import('../views/admin/ActuatorView.vue'),
         meta: { title: 'Manage Actuators', requiresAdmin: true },
+      },
+      {
+        path: 'admin/users',
+        name: 'admin-users',
+        component: () => import('../views/admin/UserView.vue'),
+        meta: { title: 'Manage Users', requiresAdmin: true },
       },
     ],
   },
