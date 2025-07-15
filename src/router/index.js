@@ -60,6 +60,14 @@ const routes = [
         component: () => import('../views/ProfileView.vue'),
         meta: { title: 'My Profile - Agrilink Vocpro' },
       },
+      // --- ADMIN ONLY ROUTES ---
+      // These are nested so they also use AppLayout
+      {
+        path: 'admin/plants',
+        name: 'admin-plants',
+        component: () => import('../views/admin/PlantView.vue'), // We will create this next
+        meta: { title: 'Manage Plants', requiresAdmin: true }, // Mark as admin-only
+      },
     ],
   },
 
@@ -79,14 +87,18 @@ const router = createRouter({
 // Navigation Guard
 router.beforeEach((to, from, next) => {
   const loggedIn = localStorage.getItem('authToken')
+  const userRole = localStorage.getItem('userRole') // Default to 'user' if not set
+
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
+  const requiresAdmin = to.matched.some((record) => record.meta.requiresAdmin)
 
   // If route requires auth and user is not logged in, redirect to login
   if (requiresAuth && !loggedIn) {
     next({ name: 'login' })
   }
   // If route is login/register and user IS logged in, redirect to dashboard
-  else if (['login', 'register'].includes(to.name) && loggedIn) {
+  else if (requiresAdmin && userRole !== 'Admin') {
+    alert('You are not authorized to access this page.')
     next({ name: 'dashboard' })
   }
   // Otherwise, allow navigation

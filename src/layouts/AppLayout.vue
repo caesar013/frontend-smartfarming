@@ -4,16 +4,17 @@
     <aside class="w-64 flex-shrink-0 bg-brand-primary text-white flex flex-col">
       <div class="h-20 flex items-center justify-center text-2xl font-bold">Agrilink Vocpro</div>
       <nav class="flex-grow px-4">
+        <!-- User Menu -->
+        <h3 class="px-3 text-xs font-semibold uppercase text-white text-opacity-70 mb-2">Menu</h3>
         <ul>
           <li class="mb-2">
-            <!-- Dashboard Icon -->
             <RouterLink
               to="/app/dashboard"
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"
             >
               <svg
-                class="w-6 h-6 mr-3"
+                class="w-6 h-6 mr-3 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -30,14 +31,13 @@
             </RouterLink>
           </li>
           <li class="mb-2">
-            <!-- History Icon -->
             <RouterLink
               to="/app/history"
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"
             >
               <svg
-                class="w-6 h-6 mr-3"
+                class="w-6 h-6 mr-3 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -54,14 +54,13 @@
             </RouterLink>
           </li>
           <li class="mb-2">
-            <!-- Batch Management Icon -->
             <RouterLink
               to="/app/batch"
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"
             >
               <svg
-                class="w-6 h-6 mr-3"
+                class="w-6 h-6 mr-3 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -78,14 +77,13 @@
             </RouterLink>
           </li>
           <li class="mb-2">
-            <!-- Control History Icon -->
             <RouterLink
               to="/app/control-history"
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"
             >
               <svg
-                class="w-6 h-6 mr-3"
+                class="w-6 h-6 mr-3 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -107,9 +105,8 @@
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"
             >
-              <!-- Automation Icon -->
               <svg
-                class="w-6 h-6 mr-3"
+                class="w-6 h-6 mr-3 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -132,16 +129,68 @@
             </RouterLink>
           </li>
         </ul>
+
+        <!-- Admin Menu -->
+        <div v-if="userRole === 'Admin'" class="mt-6">
+          <h3 class="px-3 text-xs font-semibold uppercase text-white text-opacity-70 mb-2">
+            Admin
+          </h3>
+          <ul>
+            <li class="mb-2">
+              <RouterLink
+                to="/app/admin/plants"
+                class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
+                active-class="bg-white bg-opacity-20"
+              >
+                <svg
+                  class="w-6 h-6 mr-3 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2h2.586a1 1 0 01.707.293l1.414 1.414a1 1 0 00.707.293H10a2 2 0 002 2v2m-6 0h6"
+                  ></path>
+                </svg>
+                <span>Manage Plants</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
       </nav>
       <div class="p-4 border-t border-white border-opacity-20">
         <RouterLink to="/app/profile" class="flex items-center group">
-          <!-- UPDATED: Avatar Image -->
-          <img :src="user?.avatar || defaultAvatar" alt="User Avatar" class="w-10 h-10 rounded-full object-cover mr-3 border-2 border-white">
+          <img
+            :src="user?.avatar || defaultAvatar"
+            alt="User Avatar"
+            class="w-10 h-10 rounded-full object-cover mr-3 border-2 border-white flex-shrink-0"
+          />
           <div class="flex-grow">
             <p class="font-semibold group-hover:underline">{{ user?.fullname ?? 'Loading...' }}</p>
           </div>
-          <button @click.stop.prevent="logout" title="Logout" class="text-white hover:text-red-400 p-2 rounded-full hover:bg-white hover:bg-opacity-10 z-10">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+          <button
+            @click.stop.prevent="logout"
+            title="Logout"
+            class="text-white hover:text-red-400 p-2 rounded-full hover:bg-white hover:bg-opacity-10 z-10 flex-shrink-0"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+              ></path>
+            </svg>
           </button>
         </RouterLink>
       </div>
@@ -156,17 +205,15 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
-import defaultAvatar from '@/assets/profile.png' // Import default avatar
+import defaultAvatar from '@/assets/profile.png'
 
 const router = useRouter()
-const user = ref(null) // State to hold the logged-in user's data
+const user = ref(null)
+const userRole = ref(localStorage.getItem('userRole'))
 
-// Function to fetch the current user's data
 const fetchUser = async () => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    // No token found, ensure user is redirected to login.
-    // The router guard will handle this, but this is an extra safety check.
     router.push('/login')
     return
   }
@@ -180,25 +227,23 @@ const fetchUser = async () => {
       },
     })
 
-    // Specifically check for 401 Unauthorized status
     if (response.status === 401) {
-      // Token is invalid or expired. Force logout.
-      console.error('Authentication error: Token is invalid. Logging out.')
       localStorage.removeItem('authToken')
+      localStorage.removeItem('userRole')
       router.push('/login')
       return
     }
 
     if (!response.ok) {
-      // Handle other server errors without logging out
       throw new Error(`Failed to fetch user data. Status: ${response.status}`)
     }
 
     const result = await response.json()
     user.value = result.data
+    const roleName = result.data?.role?.name || 'User'
+    localStorage.setItem('userRole', roleName)
+    userRole.value = roleName
   } catch (error) {
-    // This will now only catch network errors or other non-401 issues.
-    // We no longer log the user out for these temporary problems.
     console.error('Could not fetch user data:', error)
   }
 }
@@ -222,11 +267,11 @@ const logout = async () => {
     console.error('Failed to logout on server.', error)
   } finally {
     localStorage.removeItem('authToken')
+    localStorage.removeItem('userRole')
     router.push('/login')
   }
 }
 
-// Fetch user data when the layout component is first mounted
 onMounted(() => {
   fetchUser()
 })
