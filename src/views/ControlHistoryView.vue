@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Riwayat Kontrol Aktuator</h1>
-        <p class="text-gray-500">Lihat dan filter semua log kontrol aktuator</p>
+        <h1 class="text-3xl font-bold text-gray-800">Actuator Control History</h1>
+        <p class="text-gray-500">Monitor and filter actuator control logs</p>
       </div>
       <!-- Clock Display -->
       <div class="text-right">

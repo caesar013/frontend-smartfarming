@@ -65,8 +65,14 @@ const routes = [
       {
         path: 'admin/plants',
         name: 'admin-plants',
-        component: () => import('../views/admin/PlantView.vue'), // We will create this next
+        component: () => import('../views/admin/PlantView.vue'),
         meta: { title: 'Manage Plants', requiresAdmin: true }, // Mark as admin-only
+      },
+      {
+        path: 'admin/locations',
+        name: 'admin-locations',
+        component: () => import('../views/admin/BedLocationView.vue'),
+        meta: { title: 'Manage Locations', requiresAdmin: true },
       },
     ],
   },

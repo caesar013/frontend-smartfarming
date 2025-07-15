@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Data Historis Sensor</h1>
-        <p class="text-gray-500">Analisis data historis dari sensor Anda</p>
+        <h1 class="text-3xl font-bold text-gray-800">Sensor History Data</h1>
+        <p class="text-gray-500">Analyze historical data from your sensors</p>
       </div>
       <div class="flex items-center space-x-4">
         <!-- Time Range Filters -->
