@@ -3,7 +3,7 @@
   <div class="relative min-h-screen bg-gray-100">
     <!-- Full-screen background image -->
     <img
-      src="@/assets/logo.png"
+      src="@/assets/login.jpg"
       alt="Background"
       class="absolute inset-0 w-full h-full object-cover"
     />

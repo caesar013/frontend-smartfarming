@@ -2,7 +2,7 @@
   <div class="flex min-h-screen">
     <!-- Left Panel: Image and Logo -->
     <img
-      src="@/assets/logo.png"
+      src="@/assets/login.jpg"
       alt="Login Image"
       class="absolute inset-0 w-full h-full object-cover"
     />
