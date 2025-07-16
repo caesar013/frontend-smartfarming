@@ -5,7 +5,6 @@
       <div class="h-20 flex items-center justify-center text-2xl font-bold">Agrilink Vocpro</div>
       <nav class="flex-grow px-4">
         <!-- User Menu -->
-        <h3 class="px-3 text-xs font-semibold uppercase text-white text-opacity-70 mb-2">Menu</h3>
         <ul>
           <li class="mb-2">
             <RouterLink
@@ -315,6 +314,30 @@
                   ></path>
                 </svg>
                 <span>Manage Sensor Types</span>
+              </RouterLink>
+            </li>
+            <li class="mb-2">
+              <RouterLink
+                to="/app/admin/sensors"
+                class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
+                active-class="bg-white bg-opacity-20"
+              >
+                <!-- Icon for Sensors -->
+                <svg
+                  class="w-6 h-6 mr-3 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  ></path>
+                </svg>
+                <span>Manage Sensors</span>
               </RouterLink>
             </li>
           </ul>

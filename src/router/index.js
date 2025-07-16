@@ -110,6 +110,12 @@ const routes = [
         component: () => import('../views/admin/SensorTypeView.vue'),
         meta: { title: 'Manage Sensor Types', requiresAdmin: true },
       },
+      {
+        path: 'admin/sensors',
+        name: 'admin-sensors',
+        component: () => import('../views/admin/SensorView.vue'),
+        meta: { title: 'Manage Sensors', requiresAdmin: true },
+      },
     ],
   },
 
