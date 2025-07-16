@@ -98,6 +98,12 @@ const routes = [
         component: () => import('../views/admin/UserView.vue'),
         meta: { title: 'Manage Users', requiresAdmin: true },
       },
+      {
+        path: 'admin/growth-parameters',
+        name: 'admin-growth-parameters',
+        component: () => import('../views/admin/PlantGrowthParameterView.vue'),
+        meta: { title: 'Growth Parameters', requiresAdmin: true },
+      },
     ],
   },
 

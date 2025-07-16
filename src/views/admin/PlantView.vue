@@ -7,12 +7,15 @@
         <p class="text-gray-500">Add, edit, or delete master plant data.</p>
       </div>
       <div class="flex items-center space-x-4">
-         <button @click="openAddModal" class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90">
-            Add New Plant
+        <button
+          @click="openAddModal"
+          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
+        >
+          Add New Plant
         </button>
         <div class="text-right">
-            <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-            <p class="text-gray-500">{{ currentDate }}</p>
+          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
+          <p class="text-gray-500">{{ currentDate }}</p>
         </div>
       </div>
     </div>
@@ -22,23 +25,57 @@
       <table class="min-w-full">
         <thead class="bg-gray-50">
           <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scientific Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+            <th
+              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Name
+            </th>
+            <th
+              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Scientific Name
+            </th>
+            <th
+              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Description
+            </th>
+            <th
+              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+            >
+              Action
+            </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading"><td colspan="4" class="text-center py-10 text-gray-500">Loading plants...</td></tr>
-          <tr v-else-if="errorMessage"><td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td></tr>
-          <tr v-else-if="plants.length === 0"><td colspan="4" class="text-center py-10 text-gray-500">No plants found.</td></tr>
+          <tr v-if="isLoading">
+            <td colspan="4" class="text-center py-10 text-gray-500">Loading plants...</td>
+          </tr>
+          <tr v-else-if="errorMessage">
+            <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
+          </tr>
+          <tr v-else-if="plants.length === 0">
+            <td colspan="4" class="text-center py-10 text-gray-500">No plants found.</td>
+          </tr>
           <tr v-for="plant in plants" :key="plant.id">
             <td class="px-6 py-4 whitespace-nowrap font-medium">{{ plant.name }}</td>
             <td class="px-6 py-4 whitespace-nowrap italic">{{ plant.scientificName }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600 max-w-sm truncate">{{ plant.description }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600 max-w-sm truncate">
+              {{ plant.description }}
+            </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <a href="#" @click.prevent="openEditModal(plant)" class="text-indigo-600 hover:text-indigo-900">Edit</a>
-                <a href="#" @click.prevent="openDeleteModal(plant)" class="ml-4 text-red-600 hover:text-red-900">Delete</a>
+              <a
+                href="#"
+                @click.prevent="openEditModal(plant)"
+                class="text-indigo-600 hover:text-indigo-900"
+                >Edit</a
+              >
+              <a
+                href="#"
+                @click.prevent="openDeleteModal(plant)"
+                class="ml-4 text-red-600 hover:text-red-900"
+                >Delete</a
+              >
             </td>
           </tr>
         </tbody>
@@ -47,219 +84,287 @@
 
     <!-- Pagination Controls -->
     <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-        <span class="text-sm text-gray-700">
-            Showing page {{ pagination.currentPage }} of {{ pagination.lastPage }}
-        </span>
-        <div>
-            <button @click="changePage(pagination.currentPage - 1)" :disabled="pagination.currentPage <= 1" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50">
-                Previous
-            </button>
-            <button @click="changePage(pagination.currentPage + 1)" :disabled="pagination.currentPage >= pagination.lastPage" class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50">
-                Next
-            </button>
-        </div>
+      <span class="text-sm text-gray-700">
+        Showing page {{ pagination.currentPage }} of {{ pagination.lastPage }}
+      </span>
+      <div>
+        <button
+          @click="changePage(pagination.currentPage - 1)"
+          :disabled="pagination.currentPage <= 1"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <button
+          @click="changePage(pagination.currentPage + 1)"
+          :disabled="pagination.currentPage >= pagination.lastPage"
+          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
     </div>
 
     <!-- Add/Edit Modal -->
-    <div v-if="isModalOpen" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-            <h2 class="text-2xl font-bold mb-6">{{ modalMode === 'add' ? 'Add New Plant' : 'Edit Plant' }}</h2>
-            <form @submit.prevent="savePlant">
-                <div class="mb-4">
-                    <label for="name" class="block text-sm font-medium text-gray-700">Plant Name *</label>
-                    <input type="text" id="name" v-model="currentPlant.name" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg" required>
-                </div>
-                <div class="mb-4">
-                    <label for="scientificName" class="block text-sm font-medium text-gray-700">Scientific Name</label>
-                    <input type="text" id="scientificName" v-model="currentPlant.scientificName" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg">
-                </div>
-                <div class="mb-6">
-                    <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
-                    <textarea id="description" v-model="currentPlant.description" rows="4" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"></textarea>
-                </div>
-                <div class="flex justify-end space-x-4">
-                    <button type="button" @click="closeModal" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90" :disabled="isSaving">
-                        {{ isSaving ? 'Saving...' : 'Save' }}
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div
+      v-if="isModalOpen"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
+      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+        <h2 class="text-2xl font-bold mb-6">
+          {{ modalMode === 'add' ? 'Add New Plant' : 'Edit Plant' }}
+        </h2>
+        <form @submit.prevent="savePlant">
+          <div class="mb-4">
+            <label for="name" class="block text-sm font-medium text-gray-700">Plant Name *</label>
+            <input
+              type="text"
+              id="name"
+              v-model="currentPlant.name"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
+          </div>
+          <div class="mb-4">
+            <label for="scientificName" class="block text-sm font-medium text-gray-700"
+              >Scientific Name</label
+            >
+            <input
+              type="text"
+              id="scientificName"
+              v-model="currentPlant.scientificName"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            />
+          </div>
+          <div class="mb-6">
+            <label for="description" class="block text-sm font-medium text-gray-700"
+              >Description</label
+            >
+            <textarea
+              id="description"
+              v-model="currentPlant.description"
+              rows="4"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            ></textarea>
+          </div>
+          <div class="flex justify-end space-x-4">
+            <button
+              type="button"
+              @click="closeModal"
+              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
+              :disabled="isSaving"
+            >
+              {{ isSaving ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <div v-if="isDeleteModalOpen" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-            <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
-            <p>Are you sure you want to delete the plant "{{ plantToDelete?.name }}"?</p>
-            <div class="flex justify-end space-x-4 mt-6">
-                <button @click="closeDeleteModal" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Cancel</button>
-                <button @click="deletePlant" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700" :disabled="isSaving">
-                    {{ isSaving ? 'Deleting...' : 'Delete' }}
-                </button>
-            </div>
+    <div
+      v-if="isDeleteModalOpen"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
+      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+        <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <p>Are you sure you want to delete the plant "{{ plantToDelete?.name }}"?</p>
+        <div class="flex justify-end space-x-4 mt-6">
+          <button
+            @click="closeDeleteModal"
+            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+          >
+            Cancel
+          </button>
+          <button
+            @click="deletePlant"
+            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+            :disabled="isSaving"
+          >
+            {{ isSaving ? 'Deleting...' : 'Delete' }}
+          </button>
         </div>
+      </div>
     </div>
-
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router' // Import the router
 
 // --- STATE MANAGEMENT ---
-const plants = ref([]);
-const isLoading = ref(true);
-const isSaving = ref(false);
-const errorMessage = ref('');
+const plants = ref([])
+const isLoading = ref(true)
+const isSaving = ref(false)
+const errorMessage = ref('')
+const router = useRouter() // Initialize the router
 
 const pagination = ref({
   currentPage: 1,
   limit: 10,
   lastPage: 1,
-});
+})
 
 // Modal state
-const isModalOpen = ref(false);
-const isDeleteModalOpen = ref(false);
-const modalMode = ref('add'); // 'add' or 'edit'
-const currentPlant = ref({});
-const plantToDelete = ref(null);
+const isModalOpen = ref(false)
+const isDeleteModalOpen = ref(false)
+const modalMode = ref('add')
+const currentPlant = ref({})
+const plantToDelete = ref(null)
 
 // Clock state
-const currentTime = ref('');
-const currentDate = ref('');
-let timeInterval;
+const currentTime = ref('')
+const currentDate = ref('')
+let timeInterval
 
 // --- API HELPER ---
 const apiFetch = async (endpoint, options = {}) => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-        errorMessage.value = "Authentication error.";
-        return null;
-    }
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-        ...options,
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-    });
-    if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `API request failed: ${response.statusText}`);
-    }
-    if (response.status === 204) return null;
-    return response.json();
-};
+  const token = localStorage.getItem('authToken')
+  if (!token) {
+    errorMessage.value = 'Authentication error.'
+    return null
+  }
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+  }
+  if (response.status === 204) return null
+  return response.json()
+}
 
 // --- DATA FETCHING ---
 const fetchPlants = async () => {
-    isLoading.value = true;
-    errorMessage.value = '';
-    const params = new URLSearchParams({
-        page: pagination.value.currentPage,
-        limit: pagination.value.limit,
-    });
+  isLoading.value = true
+  errorMessage.value = ''
+  const params = new URLSearchParams({
+    page: pagination.value.currentPage,
+    limit: pagination.value.limit,
+  })
 
-    try {
-        const result = await apiFetch(`/plants?${params.toString()}`);
-        plants.value = result.data;
-        pagination.value.lastPage = result.lastPage;
-        pagination.value.currentPage = result.page;
-    } catch (error) {
-        errorMessage.value = error.message;
-    } finally {
-        isLoading.value = false;
-    }
-};
+  try {
+    const result = await apiFetch(`/plants?${params.toString()}`)
+    plants.value = result.data
+    pagination.value.lastPage = result.lastPage
+    pagination.value.currentPage = result.page
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
 
 // --- CRUD OPERATIONS ---
 const savePlant = async () => {
-    isSaving.value = true;
-    const isEditing = modalMode.value === 'edit';
-    const endpoint = isEditing ? `/plants/${currentPlant.value.id}` : '/plants';
-    const method = isEditing ? 'PUT' : 'POST';
+  isSaving.value = true
+  const isEditing = modalMode.value === 'edit'
+  const endpoint = isEditing ? `/plants/${currentPlant.value.id}` : '/plants'
+  const method = isEditing ? 'PUT' : 'POST'
 
-    const payload = {
-        name: currentPlant.value.name,
-        scientificName: currentPlant.value.scientificName,
-        description: currentPlant.value.description,
-    };
+  const payload = {
+    name: currentPlant.value.name,
+    scientificName: currentPlant.value.scientificName,
+    description: currentPlant.value.description,
+  }
 
-    try {
-        await apiFetch(endpoint, { method, body: JSON.stringify(payload) });
-        closeModal();
-        fetchPlants(); // Refresh the list
-    } catch (error) {
-        alert(`Error saving plant: ${error.message}`);
-    } finally {
-        isSaving.value = false;
+  try {
+    const result = await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
+    closeModal()
+
+    if (isEditing) {
+      fetchPlants() // Just refresh the list if editing
+    } else {
+      // **UPDATED**: On add, redirect to the parameters page
+      const newPlantId = result.data.id
+      router.push({ name: 'admin-growth-parameters', query: { newPlantId } })
     }
-};
+  } catch (error) {
+    alert(`Error saving plant: ${error.message}`)
+  } finally {
+    isSaving.value = false
+  }
+}
 
 const deletePlant = async () => {
-    if (!plantToDelete.value) return;
-    isSaving.value = true;
-    try {
-        await apiFetch(`/plants/${plantToDelete.value.id}`, { method: 'DELETE' });
-        closeDeleteModal();
-        fetchPlants(); // Refresh the list
-    } catch (error) {
-        alert(`Error deleting plant: ${error.message}`);
-    } finally {
-        isSaving.value = false;
-    }
-};
+  if (!plantToDelete.value) return
+  isSaving.value = true
+  try {
+    await apiFetch(`/plants/${plantToDelete.value.id}`, { method: 'DELETE' })
+    closeDeleteModal()
+    fetchPlants()
+  } catch (error) {
+    alert(`Error deleting plant: ${error.message}`)
+  } finally {
+    isSaving.value = false
+  }
+}
 
 // --- MODAL HANDLERS ---
 const openAddModal = () => {
-    modalMode.value = 'add';
-    currentPlant.value = { name: '', scientificName: '', description: '' };
-    isModalOpen.value = true;
-};
+  modalMode.value = 'add'
+  currentPlant.value = { name: '', scientificName: '', description: '' }
+  isModalOpen.value = true
+}
 
 const openEditModal = (plant) => {
-    modalMode.value = 'edit';
-    currentPlant.value = { ...plant }; // Create a copy to edit
-    isModalOpen.value = true;
-};
+  modalMode.value = 'edit'
+  currentPlant.value = { ...plant }
+  isModalOpen.value = true
+}
 
 const openDeleteModal = (plant) => {
-    plantToDelete.value = plant;
-    isDeleteModalOpen.value = true;
-};
+  plantToDelete.value = plant
+  isDeleteModalOpen.value = true
+}
 
-const closeModal = () => isModalOpen.value = false;
-const closeDeleteModal = () => isDeleteModalOpen.value = false;
+const closeModal = () => (isModalOpen.value = false)
+const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 
 // --- PAGINATION ---
 const changePage = (page) => {
-    if (page > 0 && page <= pagination.value.lastPage) {
-        pagination.value.currentPage = page;
-        fetchPlants();
-    }
-};
+  if (page > 0 && page <= pagination.value.lastPage) {
+    pagination.value.currentPage = page
+    fetchPlants()
+  }
+}
 
 // --- CLOCK ---
 const updateDateTime = () => {
-    const now = new Date();
-    // **UPDATED** to include seconds
-    currentTime.value = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-    currentDate.value = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-};
+  const now = new Date()
+  currentTime.value =
+    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    ' WIB'
+  currentDate.value = now.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
 
 // --- LIFECYCLE ---
 onMounted(() => {
-    fetchPlants();
-    updateDateTime();
-    // **UPDATED** to tick every second
-    timeInterval = setInterval(updateDateTime, 1000);
-});
+  fetchPlants()
+  updateDateTime()
+  timeInterval = setInterval(updateDateTime, 1000)
+})
 
 onUnmounted(() => {
-    clearInterval(timeInterval);
-});
+  clearInterval(timeInterval)
+})
 </script>
