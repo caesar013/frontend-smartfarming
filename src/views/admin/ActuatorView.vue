@@ -128,6 +128,13 @@
         <h2 class="text-2xl font-bold mb-6">
           {{ modalMode === 'add' ? 'Add New Actuator' : 'Edit Actuator' }}
         </h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <form @submit.prevent="saveActuator">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="mb-4">
@@ -140,7 +147,6 @@
                 required
               />
             </div>
-            <!-- Slug field is now conditional -->
             <div class="mb-4" v-if="modalMode === 'edit'">
               <label for="slug" class="block text-sm font-medium text-gray-700">Slug</label>
               <input
@@ -185,7 +191,6 @@
               <label for="relayPin" class="block text-sm font-medium text-gray-700"
                 >Relay Pin *</label
               >
-              <!-- **UPDATED** type to "text" -->
               <input
                 type="text"
                 id="relayPin"
@@ -195,7 +200,6 @@
               />
             </div>
             <div class="mb-4">
-              <!-- **UPDATED** label to "minutes" -->
               <label for="maxDuration" class="block text-sm font-medium text-gray-700"
                 >Max Duration (minutes)</label
               >
@@ -234,6 +238,13 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
         <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <p>Are you sure you want to delete the actuator "{{ actuatorToDelete?.name }}"?</p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
@@ -265,6 +276,7 @@ const bedLocations = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
+const modalErrorMessage = ref('')
 
 const pagination = ref({
   currentPage: 1,
@@ -302,7 +314,9 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
   }
   if (response.status === 204) return null
   return response.json()
@@ -317,11 +331,10 @@ const fetchAllData = async () => {
       page: pagination.value.currentPage,
       limit: pagination.value.limit,
     })
-    // Fetch all data in parallel
     const [actuatorsResult, typesResult, locationsResult] = await Promise.all([
       apiFetch(`/actuators?${params.toString()}`),
-      apiFetch('/actuator-types'), // Fetch all types for dropdown
-      apiFetch('/bed-locations'), // Fetch all locations for dropdown
+      apiFetch('/actuator-types'),
+      apiFetch('/bed-locations'),
     ])
 
     actuators.value = actuatorsResult.data
@@ -337,14 +350,26 @@ const fetchAllData = async () => {
   }
 }
 
+// --- ERROR HANDLING ---
+const setModalError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    modalErrorMessage.value = error.message
+  }
+  setTimeout(() => {
+    modalErrorMessage.value = ''
+  }, 5000)
+}
+
 // --- CRUD OPERATIONS ---
 const saveActuator = async () => {
   isSaving.value = true
+  modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
   const endpoint = isEditing ? `/actuators/${currentActuator.value.id}` : '/actuators'
   const method = isEditing ? 'PUT' : 'POST'
 
-  // Build the payload dynamically
   const payload = {
     name: currentActuator.value.name,
     actuatorTypeId: currentActuator.value.actuatorTypeId,
@@ -353,7 +378,6 @@ const saveActuator = async () => {
     maxDuration: currentActuator.value.maxDuration,
   }
 
-  // Only include the slug when editing
   if (isEditing) {
     payload.slug = currentActuator.value.slug
   }
@@ -363,7 +387,7 @@ const saveActuator = async () => {
     closeModal()
     fetchAllData()
   } catch (error) {
-    alert(`Error saving actuator: ${error.message}`)
+    setModalError(error)
   } finally {
     isSaving.value = false
   }
@@ -372,12 +396,13 @@ const saveActuator = async () => {
 const deleteActuator = async () => {
   if (!actuatorToDelete.value) return
   isSaving.value = true
+  modalErrorMessage.value = ''
   try {
     await apiFetch(`/actuators/${actuatorToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
     fetchAllData()
   } catch (error) {
-    alert(`Error deleting actuator: ${error.message}`)
+    setModalError(error)
   } finally {
     isSaving.value = false
   }
@@ -385,8 +410,8 @@ const deleteActuator = async () => {
 
 // --- MODAL HANDLERS ---
 const openAddModal = () => {
+  modalErrorMessage.value = ''
   modalMode.value = 'add'
-  // **UPDATED** default maxDuration
   currentActuator.value = {
     name: '',
     actuatorTypeId: '',
@@ -398,12 +423,14 @@ const openAddModal = () => {
 }
 
 const openEditModal = (actuator) => {
+  modalErrorMessage.value = ''
   modalMode.value = 'edit'
   currentActuator.value = { ...actuator }
   isModalOpen.value = true
 }
 
 const openDeleteModal = (actuator) => {
+  modalErrorMessage.value = ''
   actuatorToDelete.value = actuator
   isDeleteModalOpen.value = true
 }

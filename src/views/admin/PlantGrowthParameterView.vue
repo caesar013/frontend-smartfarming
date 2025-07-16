@@ -36,6 +36,14 @@
 
     <!-- Parameters Form -->
     <div v-else class="space-y-8">
+      <!-- **NEW** Global Error Display for this page -->
+      <div
+        v-if="modalErrorMessage"
+        class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative"
+        role="alert"
+      >
+        <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      </div>
       <form
         v-for="stage in growthStages"
         :key="stage.id"
@@ -122,18 +130,19 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute } from 'vue-router' // Import useRoute
+import { useRoute } from 'vue-router'
 
 // --- STATE MANAGEMENT ---
 const plants = ref([])
 const growthStages = ref([])
 const allParameters = ref([])
 const editableParameters = ref({})
-const route = useRoute() // Initialize route
+const route = useRoute()
 
 const isLoading = ref(true)
 const isSaving = ref({})
 const errorMessage = ref('')
+const modalErrorMessage = ref('') // **NEW** For form-specific errors
 const selectedPlantId = ref(null)
 
 // Clock state
@@ -159,7 +168,9 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors // Attach validation errors
+    throw error
   }
   if (response.status === 204) return null
   return response.json()
@@ -198,7 +209,6 @@ const prepareEditableData = () => {
 
   growthStages.value.forEach((stage) => {
     const paramsForStage = plantParams.find((p) => p.growthStageId === stage.id)
-    // Create a fresh copy for editing
     newEditableParams[stage.id] = paramsForStage
       ? { ...paramsForStage }
       : {
@@ -215,12 +225,24 @@ const prepareEditableData = () => {
   editableParameters.value = newEditableParams
 }
 
+// --- ERROR HANDLING HELPER ---
+const setFormError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    modalErrorMessage.value = error.message
+  }
+  setTimeout(() => {
+    modalErrorMessage.value = ''
+  }, 5000)
+}
+
 // --- CRUD OPERATIONS ---
 const saveParameters = async (stageId) => {
   isSaving.value[stageId] = true
+  modalErrorMessage.value = '' // Clear previous errors
   const paramsToSave = editableParameters.value[stageId]
 
-  // Determine if we are creating a new record or updating an existing one
   const isEditing = !!paramsToSave.id
   const endpoint = isEditing
     ? `/plant-growth-parameters/${paramsToSave.id}`
@@ -243,12 +265,10 @@ const saveParameters = async (stageId) => {
     alert(
       `Parameters for ${growthStages.value.find((s) => s.id === stageId).name} stage saved successfully!`,
     )
-    // Refresh all data to ensure consistency
     await fetchInitialData()
-    // Re-prepare the form data after refresh
     prepareEditableData()
   } catch (error) {
-    alert(`Error saving parameters: ${error.message}`)
+    setFormError(error) // Use the new error handler
   } finally {
     isSaving.value[stageId] = false
   }
@@ -270,12 +290,10 @@ const updateDateTime = () => {
 
 // --- LIFECYCLE & WATCHERS ---
 onMounted(async () => {
-  await fetchInitialData() // Wait for data to be fetched
+  await fetchInitialData()
 
-  // Check for new plant ID from router query
   const newPlantId = route.query.newPlantId
   if (newPlantId) {
-    // Use parseInt to ensure the ID is a number
     selectedPlantId.value = parseInt(newPlantId, 10)
   }
 

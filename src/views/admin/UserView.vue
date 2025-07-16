@@ -107,6 +107,13 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">Manage User: {{ currentUser.fullname }}</h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <form @submit.prevent="saveChanges">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="mb-4">
@@ -175,13 +182,20 @@
       </div>
     </div>
 
-    <!-- **NEW** Invite User Modal -->
+    <!-- Invite User Modal -->
     <div
       v-if="isInviteModalOpen"
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">Invite New User</h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <form @submit.prevent="inviteUser">
           <div class="mb-4">
             <label for="invite-fullname" class="block text-sm font-medium text-gray-700"
@@ -251,13 +265,14 @@ const roles = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
+const modalErrorMessage = ref('')
 
 // Modal State
 const isModalOpen = ref(false)
 const currentUser = ref({})
 const originalUser = ref({})
 
-// **NEW** Invite Modal State
+// Invite Modal State
 const isInviteModalOpen = ref(false)
 const isInviting = ref(false)
 const inviteForm = ref({ fullname: '', username: '', email: '' })
@@ -285,7 +300,9 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
   }
   if (response.status === 204) return null
   return response.json()
@@ -316,8 +333,21 @@ const fetchInitialData = async () => {
   }
 }
 
+// --- ERROR HANDLING ---
+const setModalError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    modalErrorMessage.value = error.message
+  }
+  setTimeout(() => {
+    modalErrorMessage.value = ''
+  }, 5000)
+}
+
 // --- MODAL AND CRUD LOGIC ---
 const openManageModal = (user) => {
+  modalErrorMessage.value = ''
   originalUser.value = { ...user }
   currentUser.value = { ...user }
   isModalOpen.value = true
@@ -329,6 +359,7 @@ const closeModal = () => {
 
 const saveChanges = async () => {
   isSaving.value = true
+  modalErrorMessage.value = ''
   const updatePromises = []
 
   const profilePayload = {}
@@ -371,14 +402,15 @@ const saveChanges = async () => {
     closeModal()
     fetchInitialData()
   } catch (error) {
-    alert(`Error updating user: ${error.message}`)
+    setModalError(error)
   } finally {
     isSaving.value = false
   }
 }
 
-// **NEW** Invite User Logic
+// Invite User Logic
 const openInviteModal = () => {
+  modalErrorMessage.value = ''
   inviteForm.value = { fullname: '', username: '', email: '' }
   isInviteModalOpen.value = true
 }
@@ -389,10 +421,11 @@ const closeInviteModal = () => {
 
 const inviteUser = async () => {
   isInviting.value = true
+  modalErrorMessage.value = ''
   try {
     const payload = {
       ...inviteForm.value,
-      frontend_url: window.location.origin, // Automatically get the base URL
+      frontend_url: window.location.origin,
     }
     await apiFetch('/admin/users', {
       method: 'POST',
@@ -400,9 +433,9 @@ const inviteUser = async () => {
     })
     alert('Invitation sent successfully!')
     closeInviteModal()
-    fetchInitialData() // Refresh the user list
+    fetchInitialData()
   } catch (error) {
-    alert(`Error sending invitation: ${error.message}`)
+    setModalError(error)
   } finally {
     isInviting.value = false
   }

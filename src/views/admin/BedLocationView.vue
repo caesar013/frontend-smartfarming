@@ -114,6 +114,13 @@
         <h2 class="text-2xl font-bold mb-6">
           {{ modalMode === 'add' ? 'Add New Location' : 'Edit Location' }}
         </h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <form @submit.prevent="saveLocation">
           <div class="mb-4">
             <label for="name" class="block text-sm font-medium text-gray-700"
@@ -174,6 +181,13 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
         <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <p>Are you sure you want to delete the location "{{ locationToDelete?.name }}"?</p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
@@ -203,6 +217,7 @@ const locations = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
+const modalErrorMessage = ref('')
 
 const pagination = ref({
   currentPage: 1,
@@ -240,7 +255,9 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
   }
   if (response.status === 204) return null
   return response.json()
@@ -267,9 +284,22 @@ const fetchLocations = async () => {
   }
 }
 
+// --- ERROR HANDLING ---
+const setModalError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    modalErrorMessage.value = error.message
+  }
+  setTimeout(() => {
+    modalErrorMessage.value = ''
+  }, 5000)
+}
+
 // --- CRUD OPERATIONS ---
 const saveLocation = async () => {
   isSaving.value = true
+  modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
   const endpoint = isEditing ? `/bed-locations/${currentLocation.value.id}` : '/bed-locations'
   const method = isEditing ? 'PUT' : 'POST'
@@ -285,7 +315,7 @@ const saveLocation = async () => {
     closeModal()
     fetchLocations()
   } catch (error) {
-    alert(`Error saving location: ${error.message}`)
+    setModalError(error)
   } finally {
     isSaving.value = false
   }
@@ -294,12 +324,13 @@ const saveLocation = async () => {
 const deleteLocation = async () => {
   if (!locationToDelete.value) return
   isSaving.value = true
+  modalErrorMessage.value = ''
   try {
     await apiFetch(`/bed-locations/${locationToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
     fetchLocations()
   } catch (error) {
-    alert(`Error deleting location: ${error.message}`)
+    setModalError(error)
   } finally {
     isSaving.value = false
   }
@@ -307,18 +338,21 @@ const deleteLocation = async () => {
 
 // --- MODAL HANDLERS ---
 const openAddModal = () => {
+  modalErrorMessage.value = ''
   modalMode.value = 'add'
   currentLocation.value = { name: '', address: '', description: '' }
   isModalOpen.value = true
 }
 
 const openEditModal = (location) => {
+  modalErrorMessage.value = ''
   modalMode.value = 'edit'
   currentLocation.value = { ...location }
   isModalOpen.value = true
 }
 
 const openDeleteModal = (location) => {
+  modalErrorMessage.value = ''
   locationToDelete.value = location
   isDeleteModalOpen.value = true
 }
