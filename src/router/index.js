@@ -104,6 +104,12 @@ const routes = [
         component: () => import('../views/admin/PlantGrowthParameterView.vue'),
         meta: { title: 'Growth Parameters', requiresAdmin: true },
       },
+      {
+        path: 'admin/sensor-types',
+        name: 'admin-sensor-types',
+        component: () => import('../views/admin/SensorTypeView.vue'),
+        meta: { title: 'Manage Sensor Types', requiresAdmin: true },
+      },
     ],
   },
 
