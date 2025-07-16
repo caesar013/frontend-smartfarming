@@ -14,9 +14,13 @@
 
     <!-- Loading / Error States -->
     <div v-if="isLoading" class="text-center py-20 text-gray-500">Loading profile...</div>
-    <div v-else-if="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg" role="alert">
+    <div
+      v-else-if="pageErrorMessage"
+      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
+      role="alert"
+    >
       <p class="font-bold">Error</p>
-      <p>{{ errorMessage }}</p>
+      <p>{{ pageErrorMessage }}</p>
     </div>
 
     <!-- Profile Forms Grid -->
@@ -24,21 +28,47 @@
       <!-- Profile Information Card -->
       <div class="bg-white p-6 rounded-xl shadow-md">
         <h2 class="text-2xl font-bold text-gray-800 mb-6">Profile Information</h2>
+        <div
+          v-if="profileError"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ profileError }}</span>
+        </div>
         <form @submit.prevent="updateProfile">
           <div class="mb-4">
             <label for="fullname" class="block text-sm font-medium text-gray-700">Full Name</label>
-            <input type="text" id="fullname" v-model="profile.fullname" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg">
+            <input
+              type="text"
+              id="fullname"
+              v-model="profile.fullname"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            />
           </div>
           <div class="mb-4">
             <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
-            <input type="text" id="username" v-model="profile.username" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg">
+            <input
+              type="text"
+              id="username"
+              v-model="profile.username"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            />
           </div>
           <div class="mb-6">
             <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-            <input type="email" id="email" v-model="profile.email" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg">
+            <input
+              type="email"
+              id="email"
+              v-model="profile.email"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            />
           </div>
           <div class="flex justify-end">
-            <button type="submit" :disabled="isSavingProfile" class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400">
+            <button
+              type="submit"
+              :disabled="isSavingProfile"
+              class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
+            >
               {{ isSavingProfile ? 'Saving...' : 'Save Profile' }}
             </button>
           </div>
@@ -48,21 +78,56 @@
       <!-- Change Password Card -->
       <div class="bg-white p-6 rounded-xl shadow-md">
         <h2 class="text-2xl font-bold text-gray-800 mb-6">Change Password</h2>
+        <div
+          v-if="passwordError"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ passwordError }}</span>
+        </div>
         <form @submit.prevent="changePassword">
           <div class="mb-4">
-            <label for="currentPassword" class="block text-sm font-medium text-gray-700">Current Password</label>
-            <input type="password" id="currentPassword" v-model="passwordForm.currentPassword" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg" required>
+            <label for="currentPassword" class="block text-sm font-medium text-gray-700"
+              >Current Password</label
+            >
+            <input
+              type="password"
+              id="currentPassword"
+              v-model="passwordForm.currentPassword"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
           </div>
           <div class="mb-4">
-            <label for="newPassword" class="block text-sm font-medium text-gray-700">New Password</label>
-            <input type="password" id="newPassword" v-model="passwordForm.newPassword" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg" required>
+            <label for="newPassword" class="block text-sm font-medium text-gray-700"
+              >New Password</label
+            >
+            <input
+              type="password"
+              id="newPassword"
+              v-model="passwordForm.newPassword"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
           </div>
           <div class="mb-6">
-            <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
-            <input type="password" id="confirmNewPassword" v-model="passwordForm.confirmNewPassword" class="mt-1 block w-full p-2 border border-gray-300 rounded-lg" required>
+            <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700"
+              >Confirm New Password</label
+            >
+            <input
+              type="password"
+              id="confirmNewPassword"
+              v-model="passwordForm.confirmNewPassword"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
           </div>
           <div class="flex justify-end">
-             <button type="submit" :disabled="isSavingPassword" class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400">
+            <button
+              type="submit"
+              :disabled="isSavingPassword"
+              class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
+            >
               {{ isSavingPassword ? 'Saving...' : 'Change Password' }}
             </button>
           </div>
@@ -73,148 +138,174 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 
 // --- STATE MANAGEMENT ---
-const router = useRouter();
-const isLoading = ref(true);
-const isSavingProfile = ref(false);
-const isSavingPassword = ref(false);
-const errorMessage = ref('');
-const originalProfile = ref({}); // To compare changes
-const profile = ref({ fullname: '', username: '', email: '' });
-const passwordForm = ref({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+const router = useRouter()
+const isLoading = ref(true)
+const isSavingProfile = ref(false)
+const isSavingPassword = ref(false)
+const pageErrorMessage = ref('')
+const profileError = ref('')
+const passwordError = ref('')
+const originalProfile = ref({})
+const profile = ref({ fullname: '', username: '', email: '' })
+const passwordForm = ref({ currentPassword: '', newPassword: '', confirmNewPassword: '' })
 
 // Clock state
-const currentTime = ref('');
-const currentDate = ref('');
-let timeInterval;
+const currentTime = ref('')
+const currentDate = ref('')
+let timeInterval
 
 // --- API HELPER ---
 const apiFetch = async (endpoint, options = {}) => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-        errorMessage.value = "Authentication error.";
-        router.push('/login');
-        return null;
-    }
-    const response = await fetch(`${import.meta.env.VITE_API_URL}${endpoint}`, {
-        ...options,
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-    });
-    if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `API request failed: ${response.statusText}`);
-    }
-    if (response.status === 204) return null;
-    return response.json();
-};
+  const token = localStorage.getItem('authToken')
+  if (!token) {
+    pageErrorMessage.value = 'Authentication error.'
+    router.push('/login')
+    return null
+  }
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+  if (!response.ok) {
+    const errorData = await response.json()
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
+  }
+  if (response.status === 204) return null
+  return response.json()
+}
 
 // --- DATA FETCHING ---
 const fetchProfile = async () => {
-    isLoading.value = true;
-    errorMessage.value = '';
-    try {
-        // First, get the logged-in user's basic info to find their username
-        const meResult = await apiFetch('/auth/me');
-        const username = meResult.data.username;
+  isLoading.value = true
+  pageErrorMessage.value = ''
+  try {
+    const meResult = await apiFetch('/auth/me')
+    const username = meResult.data.username
 
-        if (!username) {
-            throw new Error("Could not determine the current user.");
-        }
-
-        // Then, fetch the full profile using the username
-        const profileResult = await apiFetch(`/api/profiles`);
-        originalProfile.value = { ...profileResult.profile };
-        profile.value = { ...profileResult.profile };
-
-    } catch (error) {
-        errorMessage.value = error.message;
-        console.error("Failed to fetch profile:", error);
-    } finally {
-        isLoading.value = false;
+    if (!username) {
+      throw new Error('Could not determine the current user.')
     }
-};
+
+    const profileResult = await apiFetch(`/profiles/${username}`)
+    originalProfile.value = { ...profileResult.profile }
+    profile.value = { ...profileResult.profile }
+  } catch (error) {
+    pageErrorMessage.value = error.message
+    console.error('Failed to fetch profile:', error)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// --- ERROR HANDLING ---
+const setFormError = (error, type) => {
+  let errorMessage
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    errorMessage = error.errors.map((e) => e.message).join('; ')
+  } else {
+    errorMessage = error.message
+  }
+
+  if (type === 'profile') {
+    profileError.value = errorMessage
+    setTimeout(() => {
+      profileError.value = ''
+    }, 5000)
+  } else if (type === 'password') {
+    passwordError.value = errorMessage
+    setTimeout(() => {
+      passwordError.value = ''
+    }, 5000)
+  }
+}
 
 // --- PROFILE UPDATE ---
 const updateProfile = async () => {
-    isSavingProfile.value = true;
-    // Build a payload with only the changed fields
-    const payload = {};
-    if (profile.value.fullname !== originalProfile.value.fullname) {
-        payload.fullname = profile.value.fullname;
-    }
-    if (profile.value.username !== originalProfile.value.username) {
-        payload.username = profile.value.username;
-    }
-    if (profile.value.email !== originalProfile.value.email) {
-        payload.email = profile.value.email;
-    }
+  isSavingProfile.value = true
+  profileError.value = ''
+  const payload = {}
+  if (profile.value.fullname !== originalProfile.value.fullname)
+    payload.fullname = profile.value.fullname
+  if (profile.value.username !== originalProfile.value.username)
+    payload.username = profile.value.username
+  if (profile.value.email !== originalProfile.value.email) payload.email = profile.value.email
 
-    if (Object.keys(payload).length === 0) {
-        alert("No changes to save.");
-        isSavingProfile.value = false;
-        return;
-    }
+  if (Object.keys(payload).length === 0) {
+    alert('No changes to save.')
+    isSavingProfile.value = false
+    return
+  }
 
-    try {
-        const result = await apiFetch(`/api/profiles`, {
-            method: 'PATCH',
-            body: JSON.stringify(payload),
-        });
-        originalProfile.value = { ...result.profile };
-        profile.value = { ...result.profile };
-        alert("Profile updated successfully!");
-    } catch (error) {
-        alert(`Error updating profile: ${error.message}`);
-    } finally {
-        isSavingProfile.value = false;
-    }
-};
+  try {
+    const result = await apiFetch(`/profiles/${originalProfile.value.username}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+    originalProfile.value = { ...result.profile }
+    profile.value = { ...result.profile }
+    alert('Profile updated successfully!')
+  } catch (error) {
+    setFormError(error, 'profile')
+  } finally {
+    isSavingProfile.value = false
+  }
+}
 
 // --- PASSWORD CHANGE ---
 const changePassword = async () => {
-    if (passwordForm.value.newPassword !== passwordForm.value.confirmNewPassword) {
-        alert("New passwords do not match.");
-        return;
-    }
-    isSavingPassword.value = true;
-    try {
-        await apiFetch('/api/profiles/change-password', {
-            method: 'POST',
-            body: JSON.stringify(passwordForm.value),
-        });
-        alert("Password changed successfully!");
-        // Clear the form
-        passwordForm.value = { currentPassword: '', newPassword: '', confirmNewPassword: '' };
-    } catch (error) {
-        alert(`Error changing password: ${error.message}`);
-    } finally {
-        isSavingPassword.value = false;
-    }
-};
+  if (passwordForm.value.newPassword !== passwordForm.value.confirmNewPassword) {
+    setFormError({ message: 'New passwords do not match.' }, 'password')
+    return
+  }
+  isSavingPassword.value = true
+  passwordError.value = ''
+  try {
+    await apiFetch('/profiles/change-password', {
+      method: 'POST',
+      body: JSON.stringify(passwordForm.value),
+    })
+    alert('Password changed successfully!')
+    passwordForm.value = { currentPassword: '', newPassword: '', confirmNewPassword: '' }
+  } catch (error) {
+    setFormError(error, 'password')
+  } finally {
+    isSavingPassword.value = false
+  }
+}
 
 // --- CLOCK ---
 const updateDateTime = () => {
-    const now = new Date();
-    currentTime.value = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-    currentDate.value = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-};
+  const now = new Date()
+  currentTime.value =
+    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    ' WIB'
+  currentDate.value = now.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
 
 // --- LIFECYCLE ---
 onMounted(() => {
-    fetchProfile();
-    updateDateTime();
-    timeInterval = setInterval(updateDateTime, 1000);
-});
+  fetchProfile()
+  updateDateTime()
+  timeInterval = setInterval(updateDateTime, 1000)
+})
 
 onUnmounted(() => {
-    clearInterval(timeInterval);
-});
+  clearInterval(timeInterval)
+})
 </script>

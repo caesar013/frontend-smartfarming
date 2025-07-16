@@ -2,7 +2,7 @@
   <div class="flex min-h-screen">
     <!-- Left Panel: Image and Logo -->
     <img
-      src="@/assets/login.jpg"
+      src="@/assets/logo.png"
       alt="Login Image"
       class="absolute inset-0 w-full h-full object-cover"
     />
@@ -49,9 +49,9 @@
               @click="showPassword = !showPassword"
               class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5"
             >
-              <!-- Toggle password visibility -->
+              <!-- Corrected Toggle Logic -->
               <svg
-                v-if="showPassword"
+                v-if="!showPassword"
                 class="h-6 w-6 text-gray-500"
                 fill="none"
                 stroke-linecap="round"
@@ -100,7 +100,6 @@
               <span v-if="isLoading">Signing In...</span>
               <span v-else>SIGN IN</span>
             </button>
-            <!-- Changed <a> to <RouterLink> -->
             <RouterLink
               to="/register"
               class="inline-block align-baseline font-bold text-sm text-gray-500 hover:text-brand-primary mt-4"
@@ -124,62 +123,61 @@
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 
-// Reactive variables for form inputs, loading state, and error messages
+// Reactive variables
 const email = ref('')
 const password = ref('')
 const isLoading = ref(false)
 const errorMessage = ref('')
-const rememberMe = ref('')
-const showPassword = ref(false) // State for password visibility
+const rememberMe = ref(false)
+const showPassword = ref(false)
 
-// Get the router instance to redirect the user after successful login
 const router = useRouter()
 
-// Handles the login form submission
+// --- ERROR HANDLING ---
+const setFormError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    errorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    errorMessage.value = error.message
+  }
+  setTimeout(() => {
+    errorMessage.value = ''
+  }, 5000)
+}
+
+// --- LOGIN LOGIC ---
 const handleLogin = async () => {
-  // Reset state before the API call
   isLoading.value = true
   errorMessage.value = ''
 
   try {
-    // Encode the email and password for basic auth
     const credentials = btoa(`${email.value}:${password.value}`)
-    // Make a POST request to your login endpoint
     const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        Authorization: `Basic ${credentials}`, // Use Basic Auth
+        'Content-Type': 'application/json',
+        Authorization: `Basic ${credentials}`,
       },
       body: JSON.stringify({
         remember_me: rememberMe.value,
       }),
     })
 
-    // Parse the JSON response from the server
     const res = await response.json()
 
-    // Check if the request was successful
     if (!response.ok) {
-      // If the server returns an error, display it
-      throw new Error(res.message || 'An error occurred during login.')
+      const error = new Error(res.message || 'An error occurred during login.')
+      error.errors = res.errors
+      throw error
     }
 
-    // --- SUCCESS ---
-    // Here you would typically save the auth token (e.g., in localStorage)
     localStorage.setItem('authToken', res.data.token)
-    console.log('Login successful and token saved!')
-
-    // Redirect to a protected route, like a dashboard
     router.push('/app/dashboard')
   } catch (error) {
-    // --- ERROR ---
-    // If an error occurs, display it to the user
+    setFormError(error)
     console.error('Login failed:', error)
-    errorMessage.value = error.message
   } finally {
-    // This runs whether the request succeeded or failed
-    // Set loading back to false
     isLoading.value = false
   }
 }

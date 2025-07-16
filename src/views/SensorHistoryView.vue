@@ -49,7 +49,13 @@
     </div>
     <!-- Loading / Error / No Data States -->
     <div v-if="isLoading" class="text-center py-20 text-gray-500">Loading chart data...</div>
-    <div v-else-if="errorMessage" class="text-center py-20 text-red-500">{{ errorMessage }}</div>
+    <div
+      v-else-if="errorMessage"
+      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+      role="alert"
+    >
+      <span class="block sm:inline">{{ errorMessage }}</span>
+    </div>
     <div v-else-if="!hasData" class="text-center py-20 text-gray-500">
       No data available for the selected period.
     </div>
@@ -321,8 +327,8 @@ const activeNpk1Metric = ref('soilTemperature')
 const activeNpk2Metric = ref('soilTemperature')
 
 const filters = ref({
-  sensor: ['dht', 'npk1', 'npk2'], // Fetch all sensor data at once
-  metric: [], // Metrics are not needed in the query if we fetch all
+  sensor: ['dht', 'npk1', 'npk2'],
+  metric: [],
   range: { start: '', end: '', time_range: 'DAILY' },
 })
 
@@ -337,15 +343,43 @@ const flatpickrConfig = {
 }
 
 // --- API Fetching ---
+const apiFetch = async (endpoint, options = {}) => {
+  const token = localStorage.getItem('authToken')
+  if (!token) {
+    throw new Error('Authentication error.')
+  }
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+  if (!response.ok) {
+    const errorData = await response.json()
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
+  }
+  return response.json()
+}
+
+const setPageError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    errorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    errorMessage.value = error.message
+  }
+  setTimeout(() => {
+    errorMessage.value = ''
+  }, 5000)
+}
+
 const fetchData = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    errorMessage.value = 'Authentication error.'
-    isLoading.value = false
-    return
-  }
 
   const params = new URLSearchParams()
   filters.value.sensor.forEach((s) => params.append('sensor[]', s))
@@ -355,18 +389,14 @@ const fetchData = async () => {
     params.append('range[time_range]', filters.value.range.time_range)
 
   try {
-    const apiUrl = `${import.meta.env.VITE_API_URL}/api/sensor-readings/search?${params.toString()}`
-    const response = await fetch(apiUrl, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-    if (!response.ok) throw new Error('Failed to fetch sensor history.')
-    const result = await response.json()
+    const apiUrl = `/sensor-readings/search?${params.toString()}`
+    const result = await apiFetch(apiUrl)
 
     dhtData.value = result.data?.dht || []
     npk1Data.value = result.data?.npk1 || []
     npk2Data.value = result.data?.npk2 || []
   } catch (error) {
-    errorMessage.value = error.message
+    setPageError(error)
     console.error('Error fetching sensor history:', error)
   } finally {
     isLoading.value = false
@@ -385,7 +415,7 @@ const createChartData = (data, activeMetricKey) => {
   const labels = data.map((item) => {
     if (filters.value.range.time_range === 'HOURLY') {
       const date = new Date(item.date)
-      date.setHours(item.hour)
+      date.setUTCHours(item.hour)
       return date.toLocaleTimeString('en-GB', {
         day: '2-digit',
         month: 'short',
@@ -459,21 +489,11 @@ watch(() => filters.value.range, fetchData, { deep: true })
 watch(dateRange, (newVal) => {
   if (newVal && newVal.includes(' to ')) {
     const [start, end] = newVal.split(' to ')
-    const localStartDate = new Date(start)
-    localStartDate.setHours(0, 0, 0, 0) // Set to midnight local time
-    filters.value.range.start = localStartDate.toISOString() // Convert to UTC ISO string for the API
-
-    const localEndDate = new Date(end)
-    localEndDate.setHours(23, 59, 59, 999) // Set to end of day local time
-    filters.value.range.end = localEndDate.toISOString() // Convert to UTC ISO string for the API
+    filters.value.range.start = start
+    filters.value.range.end = end
   } else if (newVal) {
-    const localStartDate = new Date(newVal)
-    localStartDate.setHours(0, 0, 0, 0) // Set to midnight local time
-    filters.value.range.start = localStartDate.toISOString() // Convert to UTC ISO string for the API
-
-    const localEndDate = new Date(newVal)
-    localEndDate.setHours(23, 59, 59, 999) // Set to end of day local time
-    filters.value.range.end = localEndDate.toISOString() // Convert to UTC ISO string for the API
+    filters.value.range.start = newVal
+    filters.value.range.end = newVal
   } else {
     filters.value.range.start = ''
     filters.value.range.end = ''

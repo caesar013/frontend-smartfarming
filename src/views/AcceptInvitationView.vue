@@ -1,7 +1,7 @@
 <template>
   <div class="relative min-h-screen bg-gray-100">
     <img
-      src="@/assets/login.jpg"
+      src="@/assets/logo.png"
       alt="Background"
       class="absolute inset-0 w-full h-full object-cover"
     />
@@ -87,7 +87,6 @@ import { useRoute, RouterLink } from 'vue-router'
 
 // --- STATE MANAGEMENT ---
 const route = useRoute()
-// const router = useRouter();
 
 const isLoading = ref(false)
 const message = ref('')
@@ -99,7 +98,7 @@ const passwordForm = ref({
   password: '',
   password_confirmation: '',
 })
-const showPassword = ref(false) // Not implemented in this snippet, but can be added
+const showPassword = ref(false)
 
 // --- API HELPER ---
 const apiFetch = async (endpoint, options = {}) => {
@@ -113,9 +112,25 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    throw new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors // Attach validation errors
+    throw error
   }
   return response.json()
+}
+
+// --- ERROR HANDLING ---
+const setFormError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    message.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    message.value = error.message
+  }
+  messageType.value = 'error'
+  setTimeout(() => {
+    message.value = ''
+    messageType.value = ''
+  }, 5000)
 }
 
 // --- LOGIC ---
@@ -123,6 +138,9 @@ const setPassword = async () => {
   if (passwordForm.value.password !== passwordForm.value.password_confirmation) {
     message.value = 'Passwords do not match.'
     messageType.value = 'error'
+    setTimeout(() => {
+      message.value = ''
+    }, 5000)
     return
   }
 
@@ -146,8 +164,7 @@ const setPassword = async () => {
     messageType.value = 'success'
     isSuccess.value = true
   } catch (error) {
-    message.value = error.message || 'An unknown error occurred.'
-    messageType.value = 'error'
+    setFormError(error)
   } finally {
     isLoading.value = false
   }
@@ -155,7 +172,6 @@ const setPassword = async () => {
 
 // --- LIFECYCLE ---
 onMounted(() => {
-  // Get the token from the URL query parameter
   const urlToken = route.query.token
   if (urlToken) {
     token.value = urlToken

@@ -63,6 +63,15 @@
       </div>
     </div>
 
+    <!-- **NEW** Page-level Error Display -->
+    <div
+      v-if="errorMessage"
+      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+      role="alert"
+    >
+      <span class="block sm:inline">{{ errorMessage }}</span>
+    </div>
+
     <!-- Data Table -->
     <div class="bg-white rounded-xl shadow-md overflow-hidden">
       <table class="min-w-full">
@@ -95,12 +104,8 @@
           <tr v-if="isLoading">
             <td colspan="4" class="text-center py-10 text-gray-500">Loading logs...</td>
           </tr>
-          <!-- Error State -->
-          <tr v-else-if="errorMessage">
-            <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
           <!-- No Data State -->
-          <tr v-else-if="logs.length === 0">
+          <tr v-else-if="logs.length === 0 && !errorMessage">
             <td colspan="4" class="text-center py-10 text-gray-500">No logs found.</td>
           </tr>
           <!-- Data Rows -->
@@ -176,34 +181,55 @@ const pagination = ref({
   to: 0,
 })
 
-const fetchActuators = async () => {
+// --- API HELPER ---
+const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
-  if (!token) return
+  if (!token) {
+    throw new Error('Authentication error.')
+  }
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  })
+  if (!response.ok) {
+    const errorData = await response.json()
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
+  }
+  return response.json()
+}
 
+// --- ERROR HANDLING ---
+const setPageError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    errorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    errorMessage.value = error.message
+  }
+  setTimeout(() => {
+    errorMessage.value = ''
+  }, 5000)
+}
+
+const fetchActuators = async () => {
   try {
-    const apiUrl = `${import.meta.env.VITE_API_URL}/api/actuators`
-    const response = await fetch(apiUrl, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-    if (!response.ok) throw new Error('Failed to fetch actuators.')
-    const result = await response.json()
+    const result = await apiFetch('/actuators')
     actuators.value = result.data
   } catch (error) {
     console.error('Error fetching actuators:', error)
+    setPageError(error)
   }
 }
 
 const fetchLogs = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  const token = localStorage.getItem('authToken')
-
-  if (!token) {
-    errorMessage.value = 'Authentication error. Please log in again.'
-    isLoading.value = false
-    return
-  }
-
   const params = new URLSearchParams({
     page: pagination.value.currentPage,
     limit: pagination.value.limit,
@@ -217,17 +243,7 @@ const fetchLogs = async () => {
   if (filters.value.endDate) params.append('endDate', filters.value.endDate)
 
   try {
-    const apiUrl = `${import.meta.env.VITE_API_URL}/api/actuator-control-logs?${params.toString()}`
-    const response = await fetch(apiUrl, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-
-    const contentType = response.headers.get('content-type')
-    if (!response.ok || !contentType || !contentType.includes('application/json')) {
-      throw new Error(`Server returned an error or non-JSON response. Status: ${response.status}`)
-    }
-
-    const result = await response.json()
+    const result = await apiFetch(`/actuator-control-logs?${params.toString()}`)
 
     if (Array.isArray(result.data) && result.total !== undefined) {
       logs.value = result.data
@@ -243,7 +259,7 @@ const fetchLogs = async () => {
       throw new Error('Received an unexpected data format from the server.')
     }
   } catch (error) {
-    errorMessage.value = error.message
+    setPageError(error)
   } finally {
     isLoading.value = false
   }
@@ -272,7 +288,6 @@ const formatTimestamp = (timestamp) => {
     .replace(',', '')
 }
 
-// Function to update the time and date
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
@@ -301,38 +316,19 @@ watch(dateRange, (newVal) => {
     filters.value.endDate = ''
     return
   }
-
   const [startStr, endStr] = newVal.split(' - ').map((s) => s.trim())
-
-  if (startStr) {
-    // Create a date object representing the start of the day in the user's LOCAL timezone
-    const localStartDate = new Date(startStr)
-    localStartDate.setHours(0, 0, 0, 0) // Set to midnight local time
-    filters.value.startDate = localStartDate.toISOString() // Convert to UTC ISO string for the API
-  } else {
-    filters.value.startDate = ''
-  }
-
-  if (endStr || startStr) {
-    // Use the end date if available, otherwise use the start date
-    const localEndDate = new Date(endStr || startStr)
-    localEndDate.setHours(23, 59, 59, 999) // Set to the very end of the day local time
-    filters.value.endDate = localEndDate.toISOString() // Convert to UTC ISO string for the API
-  } else {
-    filters.value.endDate = ''
-  }
+  filters.value.startDate = startStr || ''
+  filters.value.endDate = endStr || startStr
 })
 
 onMounted(() => {
   fetchLogs()
   fetchActuators()
   updateDateTime()
-  // Update the clock every second
   timeInterval = setInterval(updateDateTime, 1000)
 })
 
 onUnmounted(() => {
-  // Clear the interval when the component is destroyed to prevent memory leaks
   clearInterval(timeInterval)
 })
 </script>

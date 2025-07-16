@@ -146,6 +146,13 @@
         <h2 class="text-2xl font-bold mb-6">
           {{ modalMode === 'add' ? 'Add New Planting Batch' : 'Edit Planting Batch' }}
         </h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <form @submit.prevent="saveBatch">
           <div class="mb-4">
             <label for="plantingDate" class="block text-sm font-medium text-gray-700"
@@ -173,7 +180,6 @@
               </option>
             </select>
           </div>
-          <!-- **NEW** Bed Locations Tag Input -->
           <div class="mb-4">
             <label for="bedLocations" class="block text-sm font-medium text-gray-700"
               >Bed Locations *</label
@@ -225,8 +231,9 @@
             <button
               type="submit"
               class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
+              :disabled="isSaving"
             >
-              Save
+              {{ isSaving ? 'Saving...' : 'Save' }}
             </button>
           </div>
         </form>
@@ -240,6 +247,13 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
         <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <div
+          v-if="modalErrorMessage"
+          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
+          role="alert"
+        >
+          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        </div>
         <p>
           Are you sure you want to delete the batch for "{{ batchToDelete?.plant.name }}" planted on
           {{ formatDate(batchToDelete?.plantingDate) }}?
@@ -254,8 +268,9 @@
           <button
             @click="deleteBatch"
             class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+            :disabled="isSaving"
           >
-            Delete
+            {{ isSaving ? 'Deleting...' : 'Delete' }}
           </button>
         </div>
       </div>
@@ -271,7 +286,9 @@ const batches = ref([])
 const plants = ref([])
 const bedLocations = ref([])
 const isLoading = ref(true)
+const isSaving = ref(false)
 const errorMessage = ref('')
+const modalErrorMessage = ref('')
 const filters = ref({ plantId: '' })
 const pagination = ref({ currentPage: 1, limit: 10 })
 const locationToAdd = ref(null)
@@ -306,12 +323,9 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    console.error('API Error:', errorData)
-    let userMessage = errorData.message || `API request failed: ${response.statusText}`
-    if (errorData.errors && errorData.errors.length > 0) {
-      userMessage += `: ${errorData.errors[0].message}`
-    }
-    throw new Error(userMessage)
+    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    error.errors = errorData.errors
+    throw error
   }
   if (response.status === 204) return null
   return response.json()
@@ -355,8 +369,22 @@ const fetchBedLocations = async () => {
   }
 }
 
+// --- ERROR HANDLING ---
+const setModalError = (error) => {
+  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
+  } else {
+    modalErrorMessage.value = error.message
+  }
+  setTimeout(() => {
+    modalErrorMessage.value = ''
+  }, 5000)
+}
+
 // --- CRUD OPERATIONS ---
 const saveBatch = async () => {
+  isSaving.value = true
+  modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
   const endpoint = isEditing ? `/planting-batches/${currentBatch.value.id}` : '/planting-batches'
   const method = isEditing ? 'PUT' : 'POST'
@@ -376,23 +404,30 @@ const saveBatch = async () => {
     closeModal()
     fetchBatches()
   } catch (error) {
-    alert(`Error saving batch: ${error.message}`)
+    setModalError(error)
+  } finally {
+    isSaving.value = false
   }
 }
 
 const deleteBatch = async () => {
   if (!batchToDelete.value) return
+  isSaving.value = true
+  modalErrorMessage.value = ''
   try {
     await apiFetch(`/planting-batches/${batchToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
     fetchBatches()
   } catch (error) {
-    alert(`Error deleting batch: ${error.message}`)
+    setModalError(error)
+  } finally {
+    isSaving.value = false
   }
 }
 
 // --- MODAL HANDLERS ---
 const openAddModal = () => {
+  modalErrorMessage.value = ''
   modalMode.value = 'add'
   currentBatch.value = {
     plantId: filters.value.plantId || '',
@@ -404,6 +439,7 @@ const openAddModal = () => {
 }
 
 const openEditModal = (batch) => {
+  modalErrorMessage.value = ''
   modalMode.value = 'edit'
   currentBatch.value = {
     ...batch,
@@ -415,6 +451,7 @@ const openEditModal = (batch) => {
 }
 
 const openDeleteModal = (batch) => {
+  modalErrorMessage.value = ''
   batchToDelete.value = batch
   isDeleteModalOpen.value = true
 }
@@ -441,18 +478,15 @@ const formatDate = (dateString) => {
   })
 }
 
-// **NEW** Helper to get location name by ID
 const getLocationNameById = (id) => {
   const loc = bedLocations.value.find((l) => l.id === id)
   return loc ? loc.name : ''
 }
 
-// **NEW** Computed property to filter available locations for the dropdown
 const availableLocations = computed(() => {
   return bedLocations.value.filter((loc) => !currentBatch.value.locationIds.includes(loc.id))
 })
 
-// **NEW** Function to remove a selected location
 const removeLocation = (idToRemove) => {
   currentBatch.value.locationIds = currentBatch.value.locationIds.filter((id) => id !== idToRemove)
 }
@@ -484,12 +518,10 @@ onUnmounted(() => clearInterval(timeInterval))
 
 watch(filters, fetchBatches, { deep: true })
 
-// **NEW** Watcher to add a location when selected from the dropdown
 watch(locationToAdd, (newId) => {
   if (newId && !currentBatch.value.locationIds.includes(newId)) {
     currentBatch.value.locationIds.push(newId)
   }
-  // Reset the select model so it can be triggered again even with the same value
   locationToAdd.value = null
 })
 </script>
