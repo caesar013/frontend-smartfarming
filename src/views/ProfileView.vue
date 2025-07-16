@@ -166,7 +166,7 @@ const apiFetch = async (endpoint, options = {}) => {
     router.push('/login')
     return null
   }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
+  const response = await fetch(`${import.meta.env.VITE_API_URL}${endpoint}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -197,7 +197,7 @@ const fetchProfile = async () => {
       throw new Error('Could not determine the current user.')
     }
 
-    const profileResult = await apiFetch(`/profiles/${username}`)
+    const profileResult = await apiFetch(`/api/profiles`)
     originalProfile.value = { ...profileResult.profile }
     profile.value = { ...profileResult.profile }
   } catch (error) {
@@ -248,7 +248,7 @@ const updateProfile = async () => {
   }
 
   try {
-    const result = await apiFetch(`/profiles/${originalProfile.value.username}`, {
+    const result = await apiFetch(`/api/profiles`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     })
@@ -271,7 +271,7 @@ const changePassword = async () => {
   isSavingPassword.value = true
   passwordError.value = ''
   try {
-    await apiFetch('/profiles/change-password', {
+    await apiFetch('/api/profiles/change-password', {
       method: 'POST',
       body: JSON.stringify(passwordForm.value),
     })
