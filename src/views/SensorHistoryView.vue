@@ -415,7 +415,7 @@ const createChartData = (data, activeMetricKey) => {
   const labels = data.map((item) => {
     if (filters.value.range.time_range === 'HOURLY') {
       const date = new Date(item.date)
-      date.setUTCHours(item.hour)
+      date.setHours(item.hour)
       return date.toLocaleTimeString('en-GB', {
         day: '2-digit',
         month: 'short',
