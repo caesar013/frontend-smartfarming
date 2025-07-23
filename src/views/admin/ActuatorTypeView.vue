@@ -3,15 +3,15 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manage Actuators</h1>
-        <p class="text-gray-500">Add, edit, or delete individual actuators.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Manage Actuator Types</h1>
+        <p class="text-gray-500">Add, edit, or delete master data for actuator types.</p>
       </div>
       <div class="flex items-center space-x-4">
         <button
           @click="openAddModal"
           class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
         >
-          Add New Actuator
+          Add New Actuator Type
         </button>
         <div class="text-right">
           <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -28,27 +28,12 @@
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Name
+              Type Name
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Type
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Location
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Relay Pin
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Max Duration (min)
+              Description
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
@@ -59,34 +44,29 @@
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-if="isLoading">
-            <td colspan="6" class="text-center py-10 text-gray-500">Loading actuators...</td>
+            <td colspan="3" class="text-center py-10 text-gray-500">Loading actuator types...</td>
           </tr>
           <tr v-else-if="errorMessage">
-            <td colspan="6" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
+            <td colspan="3" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
           </tr>
-          <tr v-else-if="actuators.length === 0">
-            <td colspan="6" class="text-center py-10 text-gray-500">No actuators found.</td>
+          <tr v-else-if="actuatorTypes.length === 0">
+            <td colspan="3" class="text-center py-10 text-gray-500">No actuator types found.</td>
           </tr>
-          <tr v-for="actuator in actuators" :key="actuator.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ actuator.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {{ getTypeNameById(actuator.actuatorTypeId) }}
+          <tr v-for="type in actuatorTypes" :key="type.id">
+            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ type.typeName }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600 max-w-md truncate">
+              {{ type.description }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {{ getLocationNameById(actuator.bedLocationId) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ actuator.relayPin }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ actuator.maxDuration }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <a
                 href="#"
-                @click.prevent="openEditModal(actuator)"
+                @click.prevent="openEditModal(type)"
                 class="text-indigo-600 hover:text-indigo-900"
                 >Edit</a
               >
               <a
                 href="#"
-                @click.prevent="openDeleteModal(actuator)"
+                @click.prevent="openDeleteModal(type)"
                 class="ml-4 text-red-600 hover:text-red-900"
                 >Delete</a
               >
@@ -126,7 +106,7 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Add New Actuator' : 'Edit Actuator' }}
+          {{ modalMode === 'add' ? 'Add New Actuator Type' : 'Edit Actuator Type' }}
         </h2>
         <div
           v-if="modalErrorMessage"
@@ -135,83 +115,31 @@
         >
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
-        <form @submit.prevent="saveActuator">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="mb-4">
-              <label for="name" class="block text-sm font-medium text-gray-700">Name *</label>
-              <input
-                type="text"
-                id="name"
-                v-model="currentActuator.name"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4" v-if="modalMode === 'edit'">
-              <label for="slug" class="block text-sm font-medium text-gray-700">Slug</label>
-              <input
-                type="text"
-                id="slug"
-                v-model="currentActuator.slug"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div class="mb-4">
-              <label for="actuatorTypeId" class="block text-sm font-medium text-gray-700"
-                >Actuator Type *</label
-              >
-              <select
-                id="actuatorTypeId"
-                v-model="currentActuator.actuatorTypeId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              >
-                <option disabled value="">Select a type</option>
-                <option v-for="type in actuatorTypes" :key="type.id" :value="type.id">
-                  {{ type.typeName }}
-                </option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label for="bedLocationId" class="block text-sm font-medium text-gray-700"
-                >Bed Location</label
-              >
-              <select
-                id="bedLocationId"
-                v-model="currentActuator.bedLocationId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              >
-                <option :value="null">-- No Location (Global) --</option>
-                <option v-for="loc in bedLocations" :key="loc.id" :value="loc.id">
-                  {{ loc.name }}
-                </option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label for="relayPin" class="block text-sm font-medium text-gray-700"
-                >Relay Pin *</label
-              >
-              <input
-                type="text"
-                id="relayPin"
-                v-model="currentActuator.relayPin"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4">
-              <label for="maxDuration" class="block text-sm font-medium text-gray-700"
-                >Max Duration (minutes)</label
-              >
-              <input
-                type="number"
-                id="maxDuration"
-                v-model="currentActuator.maxDuration"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
+        <form @submit.prevent="saveActuatorType">
+          <div class="mb-4">
+            <label for="typeName" class="block text-sm font-medium text-gray-700"
+              >Type Name *</label
+            >
+            <input
+              type="text"
+              id="typeName"
+              v-model="currentActuatorType.typeName"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
           </div>
-          <div class="flex justify-end space-x-4 mt-4">
+          <div class="mb-6">
+            <label for="description" class="block text-sm font-medium text-gray-700"
+              >Description</label
+            >
+            <textarea
+              id="description"
+              v-model="currentActuatorType.description"
+              rows="4"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+            ></textarea>
+          </div>
+          <div class="flex justify-end space-x-4">
             <button
               type="button"
               @click="closeModal"
@@ -245,7 +173,7 @@
         >
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
-        <p>Are you sure you want to delete the actuator "{{ actuatorToDelete?.name }}"?</p>
+        <p>Are you sure you want to delete the type "{{ actuatorTypeToDelete?.typeName }}"?</p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
             @click="closeDeleteModal"
@@ -254,7 +182,7 @@
             Cancel
           </button>
           <button
-            @click="deleteActuator"
+            @click="deleteActuatorType"
             class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             :disabled="isSaving"
           >
@@ -270,9 +198,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 // --- STATE MANAGEMENT ---
-const actuators = ref([])
 const actuatorTypes = ref([])
-const bedLocations = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
@@ -288,8 +214,8 @@ const pagination = ref({
 const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const modalMode = ref('add')
-const currentActuator = ref({})
-const actuatorToDelete = ref(null)
+const currentActuatorType = ref({})
+const actuatorTypeToDelete = ref(null)
 
 // Clock state
 const currentTime = ref('')
@@ -323,26 +249,19 @@ const apiFetch = async (endpoint, options = {}) => {
 }
 
 // --- DATA FETCHING ---
-const fetchAllData = async () => {
+const fetchActuatorTypes = async () => {
   isLoading.value = true
   errorMessage.value = ''
+  const params = new URLSearchParams({
+    page: pagination.value.currentPage,
+    limit: pagination.value.limit,
+  })
+
   try {
-    const params = new URLSearchParams({
-      page: pagination.value.currentPage,
-      limit: pagination.value.limit,
-    })
-    const [actuatorsResult, typesResult, locationsResult] = await Promise.all([
-      apiFetch(`/actuators?${params.toString()}`),
-      apiFetch('/actuator-types'),
-      apiFetch('/bed-locations'),
-    ])
-
-    actuators.value = actuatorsResult.data
-    pagination.value.lastPage = actuatorsResult.lastPage
-    pagination.value.currentPage = actuatorsResult.page
-
-    actuatorTypes.value = typesResult.data
-    bedLocations.value = locationsResult.data
+    const result = await apiFetch(`/actuator-types?${params.toString()}`)
+    actuatorTypes.value = result.data
+    pagination.value.lastPage = result.lastPage
+    pagination.value.currentPage = result.page
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -363,29 +282,22 @@ const setModalError = (error) => {
 }
 
 // --- CRUD OPERATIONS ---
-const saveActuator = async () => {
+const saveActuatorType = async () => {
   isSaving.value = true
   modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
-  const endpoint = isEditing ? `/actuators/${currentActuator.value.id}` : '/actuators'
+  const endpoint = isEditing ? `/actuator-types/${currentActuatorType.value.id}` : '/actuator-types'
   const method = isEditing ? 'PUT' : 'POST'
 
   const payload = {
-    name: currentActuator.value.name,
-    actuatorTypeId: currentActuator.value.actuatorTypeId,
-    bedLocationId: currentActuator.value.bedLocationId || null,
-    relayPin: String(currentActuator.value.relayPin).trim(),
-    maxDuration: currentActuator.value.maxDuration,
-  }
-
-  if (isEditing) {
-    payload.slug = currentActuator.value.slug
+    typeName: currentActuatorType.value.typeName,
+    description: currentActuatorType.value.description,
   }
 
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
-    fetchAllData()
+    fetchActuatorTypes()
   } catch (error) {
     setModalError(error)
   } finally {
@@ -393,14 +305,14 @@ const saveActuator = async () => {
   }
 }
 
-const deleteActuator = async () => {
-  if (!actuatorToDelete.value) return
+const deleteActuatorType = async () => {
+  if (!actuatorTypeToDelete.value) return
   isSaving.value = true
   modalErrorMessage.value = ''
   try {
-    await apiFetch(`/actuators/${actuatorToDelete.value.id}`, { method: 'DELETE' })
+    await apiFetch(`/actuator-types/${actuatorTypeToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
-    fetchAllData()
+    fetchActuatorTypes()
   } catch (error) {
     setModalError(error)
   } finally {
@@ -412,26 +324,20 @@ const deleteActuator = async () => {
 const openAddModal = () => {
   modalErrorMessage.value = ''
   modalMode.value = 'add'
-  currentActuator.value = {
-    name: '',
-    actuatorTypeId: '',
-    bedLocationId: null,
-    relayPin: '',
-    maxDuration: 10,
-  }
+  currentActuatorType.value = { typeName: '', description: '' }
   isModalOpen.value = true
 }
 
-const openEditModal = (actuator) => {
+const openEditModal = (type) => {
   modalErrorMessage.value = ''
   modalMode.value = 'edit'
-  currentActuator.value = { ...actuator }
+  currentActuatorType.value = { ...type }
   isModalOpen.value = true
 }
 
-const openDeleteModal = (actuator) => {
+const openDeleteModal = (type) => {
   modalErrorMessage.value = ''
-  actuatorToDelete.value = actuator
+  actuatorTypeToDelete.value = type
   isDeleteModalOpen.value = true
 }
 
@@ -442,20 +348,8 @@ const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 const changePage = (page) => {
   if (page > 0 && page <= pagination.value.lastPage) {
     pagination.value.currentPage = page
-    fetchAllData()
+    fetchActuatorTypes()
   }
-}
-
-// --- HELPERS ---
-const getTypeNameById = (id) => {
-  const type = actuatorTypes.value.find((t) => t.id === id)
-  return type ? type.typeName : 'N/A'
-}
-
-const getLocationNameById = (id) => {
-  if (!id) return 'Global'
-  const loc = bedLocations.value.find((l) => l.id === id)
-  return loc ? loc.name : 'N/A'
 }
 
 // --- CLOCK ---
@@ -474,7 +368,7 @@ const updateDateTime = () => {
 
 // --- LIFECYCLE ---
 onMounted(() => {
-  fetchAllData()
+  fetchActuatorTypes()
   updateDateTime()
   timeInterval = setInterval(updateDateTime, 1000)
 })
