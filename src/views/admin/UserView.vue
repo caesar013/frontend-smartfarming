@@ -425,7 +425,7 @@ const inviteUser = async () => {
   try {
     const payload = {
       ...inviteForm.value,
-      frontend_url: window.location.origin,
+      frontend_url: import.meta.env.VITE_FRONTEND_URL,
     }
     await apiFetch('/admin/users', {
       method: 'POST',
