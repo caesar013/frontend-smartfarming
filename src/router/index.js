@@ -37,6 +37,12 @@ const routes = [
         meta: { title: 'Dashboard - Agrilink Vocpro' },
       },
       {
+        path: 'recommendations',
+        name: 'recommendations',
+        component: () => import('../views/RecommendationView.vue'),
+        meta: { title: 'Rekomendasi - Agrilink Vocpro' },
+      },
+      {
         path: 'control-history', // Becomes /app/control-history
         name: 'control-history',
         component: () => import('../views/ControlHistoryView.vue'),
@@ -75,6 +81,16 @@ const routes = [
         meta: { title: 'Manage Plants', requiresAdmin: true }, // Mark as admin-only
       },
       {
+        path: '/app/admin/fertilizers',
+        name: 'admin-fertilizers',
+        component: () => import('@/views/admin/FertilizerView.vue'), // We will create this next
+      },
+      // {
+      //   path: '/app/admin/fertilizer-schedules',
+      //   name: 'admin-fertilizer-schedules',
+      //   component: () => import('@/views/admin/FertilizerScheduleView.vue'), // We'll create this later
+      // },
+      {
         path: 'admin/locations',
         name: 'admin-locations',
         component: () => import('../views/admin/BedLocationView.vue'),
@@ -91,6 +107,12 @@ const routes = [
         name: 'admin-actuators',
         component: () => import('../views/admin/ActuatorView.vue'),
         meta: { title: 'Manage Actuators', requiresAdmin: true },
+      },
+      {
+        path: 'health-check',
+        name: 'health-check',
+        component: () => import('../views/admin/DeviceHealthView.vue'),
+        meta: { title: 'Device Health Check - Agrilink Vocpro' },
       },
       {
         path: 'admin/users',

@@ -36,13 +36,16 @@
 
     <!-- Parameters Form -->
     <div v-else class="space-y-8">
-      <!-- **NEW** Global Error Display for this page -->
+      <!-- Global Message Display for this page -->
       <div
-        v-if="modalErrorMessage"
-        class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative"
+        v-if="formMessage"
+        :class="[
+          'px-4 py-3 rounded-lg relative',
+          formMessageType === 'success' ? 'bg-green-100 border border-green-400 text-green-700' : 'bg-red-100 border border-red-400 text-red-700'
+        ]"
         role="alert"
       >
-        <span class="block sm:inline">{{ modalErrorMessage }}</span>
+        <span class="block sm:inline">{{ formMessage }}</span>
       </div>
       <form
         v-for="stage in growthStages"
@@ -52,9 +55,9 @@
       >
         <h2 class="text-2xl font-bold text-gray-800 mb-6">{{ stage.name }} Stage</h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <!-- Age Range -->
-          <div class="col-span-1 md:col-span-2">
+          <div class="col-span-1 md:col-span-2 lg:col-span-1">
             <label class="block text-sm font-medium text-gray-700">Age Range (days)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
@@ -74,7 +77,7 @@
           </div>
 
           <!-- Soil EC -->
-          <div>
+          <div class="col-span-1 md:col-span-1">
             <label class="block text-sm font-medium text-gray-700">Soil EC (ppm)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
@@ -94,7 +97,7 @@
           </div>
 
           <!-- Soil Humidity -->
-          <div>
+          <div class="col-span-1 md:col-span-1">
             <label class="block text-sm font-medium text-gray-700">Soil Humidity (%)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
@@ -107,6 +110,27 @@
               <input
                 type="number"
                 v-model="editableParameters[stage.id].maxSoilHumidity"
+                class="w-full p-2 border border-gray-300 rounded-lg"
+                placeholder="Max"
+              />
+            </div>
+          </div>
+
+          <div class="col-span-1 md:col-span-1">
+            <label class="block text-sm font-medium text-gray-700">Soil pH</label>
+            <div class="flex items-center space-x-2 mt-1">
+              <input
+                type="number"
+                step="0.1"
+                v-model="editableParameters[stage.id].minPh"
+                class="w-full p-2 border border-gray-300 rounded-lg"
+                placeholder="Min"
+              />
+              <span>-</span>
+              <input
+                type="number"
+                step="0.1"
+                v-model="editableParameters[stage.id].maxPh"
                 class="w-full p-2 border border-gray-300 rounded-lg"
                 placeholder="Max"
               />
@@ -142,7 +166,8 @@ const route = useRoute()
 const isLoading = ref(true)
 const isSaving = ref({})
 const errorMessage = ref('')
-const modalErrorMessage = ref('') // **NEW** For form-specific errors
+const formMessage = ref('')
+const formMessageType = ref('error')
 const selectedPlantId = ref(null)
 
 // Clock state
@@ -220,27 +245,26 @@ const prepareEditableData = () => {
           maxSoilEc: null,
           minSoilHumidity: null,
           maxSoilHumidity: null,
+          minPh: null, // **ADDED**
+          maxPh: null,   // **ADDED**
         }
   })
   editableParameters.value = newEditableParams
 }
 
-// --- ERROR HANDLING HELPER ---
-const setFormError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
+// --- MESSAGE HANDLING ---
+const setFormMessage = (message, type = 'error') => {
+    formMessage.value = message;
+    formMessageType.value = type;
+    setTimeout(() => {
+        formMessage.value = '';
+    }, 5000);
 }
 
 // --- CRUD OPERATIONS ---
 const saveParameters = async (stageId) => {
   isSaving.value[stageId] = true
-  modalErrorMessage.value = '' // Clear previous errors
+  formMessage.value = ''
   const paramsToSave = editableParameters.value[stageId]
 
   const isEditing = !!paramsToSave.id
@@ -258,17 +282,22 @@ const saveParameters = async (stageId) => {
     maxSoilEc: paramsToSave.maxSoilEc,
     minSoilHumidity: paramsToSave.minSoilHumidity,
     maxSoilHumidity: paramsToSave.maxSoilHumidity,
+    minPh: paramsToSave.minPh, // **ADDED**
+    maxPh: paramsToSave.maxPh,   // **ADDED**
   }
+  console.log('Saving parameters with payload:', payload)
 
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
-    alert(
-      `Parameters for ${growthStages.value.find((s) => s.id === stageId).name} stage saved successfully!`,
-    )
+    setFormMessage(`Parameters for ${growthStages.value.find((s) => s.id === stageId).name} stage saved successfully!`, 'success')
     await fetchInitialData()
     prepareEditableData()
   } catch (error) {
-    setFormError(error) // Use the new error handler
+    if (error.errors && Array.isArray(error.errors)) {
+      setFormMessage(error.errors.map(e => e.message).join('; '));
+    } else {
+      setFormMessage(error.message);
+    }
   } finally {
     isSaving.value[stageId] = false
   }

@@ -62,7 +62,7 @@
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Phase
+              Current Stage & Tasks
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
@@ -106,17 +106,37 @@
                 </span>
               </div>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span
-                :class="[
-                  'px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full',
-                  batch.phase === 'Generative'
-                    ? 'bg-green-100 text-green-800'
-                    : 'bg-blue-100 text-blue-800',
-                ]"
-              >
-                {{ batch.phase }}
-              </span>
+            <td class="px-6 py-4 align-top">
+              <div v-if="batch.dailyStatus">
+                <div class="flex items-center space-x-2">
+                  <span
+                    :class="[
+                      'px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full',
+                      batch.dailyStatus.stageName === 'Generative'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-blue-100 text-blue-800',
+                    ]"
+                  >
+                    {{ batch.dailyStatus.stageName }}
+                  </span>
+                  <span class="text-sm text-gray-500">Day {{ batch.dailyStatus.age }}</span>
+                </div>
+
+                <div
+                  v-if="batch.dailyStatus.tasks && batch.dailyStatus.tasks.length > 0"
+                  class="mt-2 flex flex-col items-start space-y-1"
+                >
+                  <span
+                    v-for="task in batch.dailyStatus.tasks"
+                    :key="task.id"
+                    class="px-2 py-1 text-xs font-semibold text-gray-700 bg-gray-200 rounded-full"
+                  >
+                    ✅ {{ task.fertilizer.name }}: {{ task.amount }} {{ task.unit }}
+                  </span>
+                </div>
+
+                <div v-else class="text-xs text-gray-500 mt-2">No tasks scheduled for today.</div>
+              </div>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <a
@@ -441,11 +461,21 @@ const openAddModal = () => {
 const openEditModal = (batch) => {
   modalErrorMessage.value = ''
   modalMode.value = 'edit'
+
+  // **FIXED**: To avoid reactivity issues, find the original, complete batch object from our master list.
+  const originalBatch = batches.value.find(b => b.id === batch.id)
+  
+  if (!originalBatch) {
+    setModalError({ message: "Could not find batch data to edit." });
+    return;
+  }
+
   currentBatch.value = {
-    ...batch,
-    plantingDate: batch.plantingDate ? batch.plantingDate.split('T')[0] : '',
-    harvestDate: batch.harvestDate ? batch.harvestDate.split('T')[0] : null,
-    locationIds: batch.locations.map((loc) => loc.id),
+    id: originalBatch.id,
+    plantId: originalBatch.plantId, // Use the top-level plantId from the original object
+    plantingDate: originalBatch.plantingDate ? originalBatch.plantingDate.split('T')[0] : '',
+    harvestDate: originalBatch.harvestDate ? originalBatch.harvestDate.split('T')[0] : null,
+    locationIds: Array.isArray(originalBatch.locations) ? originalBatch.locations.map((loc) => loc.id) : [],
   }
   isModalOpen.value = true
 }
@@ -465,7 +495,7 @@ const selectedPlantName = computed(() => {
   return selected ? selected.name : 'All Plants'
 })
 
-const tableColspan = computed(() => (filters.value.plantId ? 4 : 5))
+const tableColspan = computed(() => (filters.value.plantId ? 5 : 6))
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'

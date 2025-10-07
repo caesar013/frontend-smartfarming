@@ -50,86 +50,108 @@
 
     <!-- Error State -->
     <div
-      v-else-if="errorMessage"
-      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
+      v-if="errorMessage"
+      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
       role="alert"
     >
-      <p class="font-bold">Error</p>
-      <p>{{ errorMessage }}</p>
+      <span class="block sm:inline">{{ errorMessage }}</span>
     </div>
 
     <!-- Data Display Section -->
-    <div v-else-if="sensorData">
-      <!-- DHT Data View -->
-      <div
-        v-if="activeFilter === 'DHT'"
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ sensorData.dht?.viciTemperature ?? 'N/A' }}°C
-          </p>
-          <p class="text-gray-500 mt-1">Temperatur Udara</p>
+    <div v-if="sensorData" class="space-y-8">
+      <!-- Sensor Data Cards -->
+      <div>
+        <!-- DHT Data View -->
+        <div
+          v-if="activeFilter === 'DHT'"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ sensorData.dht?.viciTemperature ?? 'N/A' }}°C
+            </p>
+            <p class="text-gray-500 mt-1">Temperatur Udara</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ sensorData.dht?.viciHumidity ?? 'N/A' }}%
+            </p>
+            <p class="text-gray-500 mt-1">Kelembapan Udara</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ sensorData.dht?.viciLuminosity ?? 'N/A' }} Lux
+            </p>
+            <p class="text-gray-500 mt-1">Intensitas Cahaya</p>
+          </div>
         </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ sensorData.dht?.viciHumidity ?? 'N/A' }}%
-          </p>
-          <p class="text-gray-500 mt-1">Kelembapan Udara</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ sensorData.dht?.viciLuminosity ?? 'N/A' }} Lux
-          </p>
-          <p class="text-gray-500 mt-1">Intensitas Cahaya</p>
+
+        <!-- NPK Data View -->
+        <div
+          v-if="activeFilter.startsWith('NPK')"
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+        >
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilTemperature ?? 'N/A' }}°C
+            </p>
+            <p class="text-gray-500 mt-1">Temperatur Tanah</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilHumidity ?? 'N/A' }}%
+            </p>
+            <p class="text-gray-500 mt-1">Kelembapan Tanah</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilConductivity ?? 'N/A' }} ppm
+            </p>
+            <p class="text-gray-500 mt-1">Konduktivitas Tanah (EC)</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">{{ selectedNpkData?.soilPh ?? 'N/A' }}</p>
+            <p class="text-gray-500 mt-1">pH Tanah</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilNitrogen ?? 'N/A' }} mg/kg
+            </p>
+            <p class="text-gray-500 mt-1">Nitrogen (N)</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilPhosphorus ?? 'N/A' }} mg/kg
+            </p>
+            <p class="text-gray-500 mt-1">Fosfor (P)</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
+            <p class="text-4xl font-bold text-gray-800">
+              {{ selectedNpkData?.soilPotassium ?? 'N/A' }} mg/kg
+            </p>
+            <p class="text-gray-500 mt-1">Kalium (K)</p>
+          </div>
         </div>
       </div>
 
-      <!-- NPK Data View -->
-      <div
-        v-if="activeFilter.startsWith('NPK')"
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-      >
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilTemperature ?? 'N/A' }}°C
-          </p>
-          <p class="text-gray-500 mt-1">Temperatur Tanah</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilHumidity ?? 'N/A' }}%
-          </p>
-          <p class="text-gray-500 mt-1">Kelembapan Tanah</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilConductivity ?? 'N/A' }} ppm
-          </p>
-          <p class="text-gray-500 mt-1">Konduktivitas Tanah (EC)</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">{{ selectedNpkData?.soilPh ?? 'N/A' }}</p>
-          <p class="text-gray-500 mt-1">pH Tanah</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilNitrogen ?? 'N/A' }} mg/kg
-          </p>
-          <p class="text-gray-500 mt-1">Nitrogen (N)</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilPhosphorus ?? 'N/A' }} mg/kg
-          </p>
-          <p class="text-gray-500 mt-1">Fosfor (P)</p>
-        </div>
-        <div class="bg-white p-6 rounded-2xl border-2 border-gray-200">
-          <p class="text-4xl font-bold text-gray-800">
-            {{ selectedNpkData?.soilPotassium ?? 'N/A' }} mg/kg
-          </p>
-          <p class="text-gray-500 mt-1">Kalium (K)</p>
-        </div>
+      <!-- **NEW** Today's Recommendations Card -->
+      <div v-if="todaysRecommendations.length > 0" class="bg-white p-6 rounded-xl shadow-md">
+        <h2 class="text-xl font-bold text-gray-800 border-b pb-2 mb-4">Rekomendasi Hari Ini</h2>
+        <ul class="space-y-4 max-h-64 overflow-y-auto">
+          <li
+            v-for="(rec, index) in todaysRecommendations"
+            :key="index"
+            class="flex items-start space-x-4"
+          >
+            <div class="flex-shrink-0 w-24 text-right">
+              <span class="font-semibold text-gray-800">{{ rec.Jam }}</span>
+            </div>
+            <div class="border-l-2 pl-4" :class="getClusterClass(rec.Cluster)">
+              <p class="font-bold text-gray-900">{{ rec.Rekomendasi }}</p>
+              <p class="text-gray-600">{{ rec['Rekomendasi Perawatan'] }}</p>
+            </div>
+          </li>
+        </ul>
       </div>
     </div>
   </div>
@@ -139,6 +161,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 
 const sensorData = ref(null)
+const recommendations = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 const currentTime = ref('')
@@ -146,6 +169,7 @@ const currentDate = ref('')
 const activeFilter = ref('DHT')
 let timeInterval
 
+// --- COMPUTED PROPERTIES ---
 const selectedNpkData = computed(() => {
   if (!sensorData.value) return null
   if (activeFilter.value === 'NPK 1') {
@@ -157,53 +181,61 @@ const selectedNpkData = computed(() => {
   return null
 })
 
-// --- ERROR HANDLING ---
-const setPageError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    errorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    errorMessage.value = error.message
-  }
-  setTimeout(() => {
-    errorMessage.value = ''
-  }, 5000)
-}
+const todaysRecommendations = computed(() => {
+  const today = new Date().toISOString().slice(0, 10) // Get today's date in YYYY-MM-DD format
+  return recommendations.value.filter((rec) => rec.Tanggal === today)
+})
 
 // --- API FETCHING ---
-const fetchData = async () => {
-  isLoading.value = true
-  errorMessage.value = ''
+const fetchSensorData = async () => {
   const token = localStorage.getItem('authToken')
+  if (!token) throw new Error('Authentication error. Please log in again.')
 
-  if (!token) {
-    setPageError(new Error('Authentication error. Please log in again.'))
-    isLoading.value = false
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/sensor-readings/latest`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  })
+
+  const result = await response.json()
+  if (!response.ok) {
+    throw new Error(result.message || 'Failed to fetch sensor data.')
+  }
+  sensorData.value = result.data
+}
+
+const fetchRecommendations = async () => {
+  // This is an external API, so no auth token is needed
+  const response = await fetch(`${import.meta.env.VITE_RECOMMENDATION_API_URL}`, {
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+  })
+    
+  if (!response.ok) {
+    // We don't throw an error here to prevent the whole page from failing if only this service is down
+    console.error('Could not connect to the recommendation service.')
     return
   }
+  const data = await response.json()
+  data.sort((a, b) => a.Jam.localeCompare(b.Jam)) // Sort by time
+  recommendations.value = data
+}
 
-  try {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/sensor-readings/latest`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
-      error.errors = errorData.errors
-      throw error
-    }
-
-    const result = await response.json()
-    sensorData.value = result.data
-  } catch (error) {
-    setPageError(error)
-    console.error('Dashboard fetch error:', error)
-  } finally {
-    isLoading.value = false
+// --- HELPERS ---
+const getClusterClass = (cluster) => {
+  switch (cluster) {
+    case 1:
+      return 'border-yellow-500' // Pemupukan
+    case 2:
+      return 'border-red-500' // Suhu Tinggi
+    case 3:
+      return 'border-green-500' // Optimal
+    default:
+      return 'border-blue-500' // Penyiraman (Cluster 0)
   }
 }
 
@@ -221,9 +253,24 @@ const updateDateTime = () => {
   })
 }
 
-// --- LIFECYCLE ---
-onMounted(() => {
-  fetchData()
+// --- LIFECYCLE HOOKS ---
+onMounted(async () => {
+  isLoading.value = true
+  errorMessage.value = ''
+
+  try {
+    // Fetch both sensor data and recommendations at the same time
+    await Promise.all([fetchSensorData(), fetchRecommendations()])
+  } catch (error) {
+    errorMessage.value = error.message
+    console.error('Dashboard fetch error:', error)
+    setTimeout(() => {
+      errorMessage.value = ''
+    }, 5000)
+  } finally {
+    isLoading.value = false
+  }
+
   updateDateTime()
   timeInterval = setInterval(updateDateTime, 1000)
 })
