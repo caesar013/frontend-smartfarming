@@ -37,6 +37,12 @@ const routes = [
         meta: { title: 'Dashboard - Agrilink Vocpro' },
       },
       {
+        path: 'price-prediction',
+        name: 'price-prediction',
+        component: () => import('../views/PricePredictionView.vue'),
+        meta: { title: 'Prediksi Harga - Agrilink Vocpro' },
+      },
+      {
         path: 'recommendations',
         name: 'recommendations',
         component: () => import('../views/RecommendationView.vue'),
