@@ -15,8 +15,8 @@
       <!-- Vertically centered form content -->
       <div class="w-full max-w-md mx-auto my-auto">
         <div class="text-left mb-10">
-          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Create Account</h1>
-          <p class="text-gray-500 mt-2">Join us and start your journey!</p>
+          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Buat Akun</h1>
+          <p class="text-gray-500 mt-2">Bergabunglah bersama kami dan mulai perjalanan Anda!</p>
         </div>
         <form @submit.prevent="handleRegister">
           <!-- Error Message Display -->
@@ -33,7 +33,7 @@
               type="text"
               id="username"
               v-model="username"
-              placeholder="Username"
+              placeholder="Nama Pengguna"
               class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -43,7 +43,7 @@
               type="text"
               id="fullname"
               v-model="fullname"
-              placeholder="Full Name"
+              placeholder="Nama Lengkap"
               class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -53,7 +53,7 @@
               type="email"
               id="email"
               v-model="email"
-              placeholder="Email address"
+              placeholder="Alamat Email"
               class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -63,7 +63,7 @@
               :type="showPassword ? 'text' : 'password'"
               id="password"
               v-model="password"
-              placeholder="Password"
+              placeholder="Kata Sandi"
               class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -108,7 +108,7 @@
               :type="showConfirmPassword ? 'text' : 'password'"
               id="password_confirmation"
               v-model="password_confirmation"
-              placeholder="Confirm Password"
+              placeholder="Konfirmasi Kata Sandi"
               class="appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -155,14 +155,14 @@
               :disabled="isLoading"
               class="bg-brand-primary hover:bg-opacity-90 text-white font-bold py-3 px-6 rounded-lg w-full focus:outline-none focus:shadow-outline transition duration-300 disabled:bg-gray-400"
             >
-              <span v-if="isLoading">Creating Account...</span>
-              <span v-else>SIGN UP</span>
+              <span v-if="isLoading">Membuat Akun...</span>
+              <span v-else>DAFTAR</span>
             </button>
             <RouterLink
               to="/login"
               class="inline-block align-baseline font-bold text-sm text-gray-500 hover:text-brand-primary mt-4"
             >
-              Already have an account? Sign In
+              Sudah punya akun? Masuk di sini
             </RouterLink>
           </div>
         </form>
@@ -171,7 +171,7 @@
       <!-- Footer -->
       <div class="text-center text-gray-500 text-xs mt-8 flex-shrink-0">
         <p>&copy;2025 Agrilink</p>
-        <p>Powered by Politeknik Negeri Malang</p>
+        <p>Didukung oleh Politeknik Negeri Malang</p>
       </div>
     </div>
   </div>
@@ -212,7 +212,7 @@ const handleRegister = async () => {
   errorMessage.value = ''
 
   if (password.value !== password_confirmation.value) {
-    setFormError({ message: 'Passwords do not match.' })
+    setFormError({ message: 'Kata sandi tidak cocok.' })
     isLoading.value = false
     return
   }
@@ -236,12 +236,12 @@ const handleRegister = async () => {
     const data = await response.json()
 
     if (!response.ok) {
-      const error = new Error(data.message || 'An error occurred during registration.')
+      const error = new Error(data.message || 'Terjadi kesalahan saat registrasi.')
       error.errors = data.errors
       throw error
     }
 
-    alert('Registration successful! Please check your email to verify your account.')
+    alert('Pendaftaran berhasil! Silakan periksa email Anda untuk verifikasi akun.')
     router.push('/login')
   } catch (error) {
     setFormError(error)

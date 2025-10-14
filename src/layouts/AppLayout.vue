@@ -31,7 +31,7 @@
                   d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
                 ></path>
               </svg>
-              <span class="whitespace-nowrap">Dashboard</span>
+              <span class="whitespace-nowrap">Dasbor</span>
             </RouterLink>
           </li>
           <li class="mb-2">
@@ -100,7 +100,7 @@
                   d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                 ></path>
               </svg>
-              <span class="whitespace-nowrap">Kelola Batch Tanaman</span>
+              <span class="whitespace-nowrap">Kelola Batch Tanam</span>
             </RouterLink>
           </li>
           <li class="mb-2">
@@ -152,7 +152,7 @@
                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
                 ></path>
               </svg>
-              <span class="whitespace-nowrap">Automation</span>
+              <span class="whitespace-nowrap">Otomatisasi</span>
             </RouterLink>
           </li>
         </ul>
@@ -183,7 +183,7 @@
                     d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6H8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Plants</span>
+                <span class="whitespace-nowrap">Kelola Tanaman</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -206,7 +206,7 @@
                     d="M12 21a9.004 9.004 0 008.32-6.032v0c0-.22-.02-.438-.05-.65A9.01 9.01 0 0012 3c-1.39 0-2.734.254-3.974.718A9.006 9.006 0 003 12c0 3.314 1.79 6.22 4.418 7.787a9.01 9.01 0 004.582 1.213zM12 3v9m0 9v-9m0-9H7.82A9.002 9.002 0 003 12m9 9h4.18A9.002 9.002 0 0021 12M3 12h18"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Fertilizers</span>
+                <span class="whitespace-nowrap">Kelola Pupuk</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -229,7 +229,7 @@
                     d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Fertilizer Schedules</span>
+                <span class="whitespace-nowrap">Jadwal Pemupukan</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -258,7 +258,7 @@
                     d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Locations</span>
+                <span class="whitespace-nowrap">Kelola Lokasi</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -287,7 +287,7 @@
                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Actuator Types</span>
+                <span class="whitespace-nowrap">Kelola Tipe Aktuator</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -310,7 +310,7 @@
                     d="M13 10V3L4 14h7v7l9-11h-7z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Actuators</span>
+                <span class="whitespace-nowrap">Kelola Aktuator</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -334,7 +334,7 @@
                     d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Device Health</span>
+                <span class="whitespace-nowrap">Kesehatan Perangkat</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -357,7 +357,7 @@
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Users</span>
+                <span class="whitespace-nowrap">Kelola Pengguna</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -380,7 +380,7 @@
                     d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M12 6V3m0 18v-3M7.05 7.05l-1.414-1.414M18.364 18.364l-1.414-1.414M12 18a6 6 0 100-12 6 6 0 000 12z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Growth Parameters</span>
+                <span class="whitespace-nowrap">Parameter Pertumbuhan</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -409,7 +409,7 @@
                     d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Sensor Types</span>
+                <span class="whitespace-nowrap">Kelola Tipe Sensor</span>
               </RouterLink>
             </li>
             <li class="mb-2">
@@ -432,7 +432,7 @@
                     d="M13 10V3L4 14h7v7l9-11h-7z"
                   ></path>
                 </svg>
-                <span class="whitespace-nowrap">Manage Sensors</span>
+                <span class="whitespace-nowrap">Kelola Sensor</span>
               </RouterLink>
             </li>
           </ul>
@@ -444,17 +444,17 @@
         <RouterLink to="/app/profile" class="flex items-center group">
           <img
             :src="user?.avatar || defaultAvatar"
-            alt="User Avatar"
+            alt="Avatar Pengguna"
             class="w-10 h-10 rounded-full object-cover mr-3 flex-shrink-0"
           />
           <div class="flex-grow overflow-hidden">
             <p class="font-semibold group-hover:underline whitespace-nowrap truncate">
-              {{ user?.fullname ?? 'Loading...' }}
+              {{ user?.fullname ?? 'Memuat...' }}
             </p>
           </div>
           <button
             @click.stop.prevent="logout"
-            title="Logout"
+            title="Keluar"
             class="text-white hover:text-red-400 p-2 rounded-full hover:bg-white hover:bg-opacity-10 z-10 flex-shrink-0"
           >
             <svg
@@ -505,12 +505,12 @@ const fetchUser = async () => {
     })
 
     if (response.status === 401) {
-      console.error('Authentication error: Token is invalid or expired.')
+      console.error('Kesalahan autentikasi: Token tidak valid atau kedaluwarsa.')
       logout()
       return
     }
     if (!response.ok) {
-      throw new Error('Failed to fetch user data.')
+      throw new Error('Gagal mengambil data pengguna.')
     }
 
     const result = await response.json()
@@ -519,7 +519,7 @@ const fetchUser = async () => {
     localStorage.setItem('userRole', result.data.role.name)
     localStorage.setItem('userId', result.data.id)
   } catch (error) {
-    console.error('Error fetching user data:', error)
+    console.error('Terjadi kesalahan saat mengambil data pengguna:', error)
   }
 }
 
@@ -532,7 +532,7 @@ const logout = async () => {
         headers: { Authorization: `Bearer ${token}` },
       })
     } catch (error) {
-      console.error('Logout API call failed, clearing session locally.', error)
+      console.error('Panggilan API logout gagal, sesi akan dihapus secara lokal.', error)
     }
   }
   localStorage.removeItem('authToken')

@@ -3,9 +3,9 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Planting Batch Management</h1>
+        <h1 class="text-3xl font-bold text-gray-800">Manajemen Batch Tanam</h1>
         <p class="text-gray-500">
-          View, add, and manage all planting batch records for each type of plant.
+          Lihat, tambah, dan kelola semua catatan batch tanam untuk setiap jenis tanaman.
         </p>
       </div>
       <div class="text-right">
@@ -17,13 +17,13 @@
     <!-- Filter and Add Button -->
     <div class="flex justify-between items-center mb-6">
       <div class="flex items-center space-x-4">
-        <label for="plant-filter" class="text-sm font-medium text-gray-700">Plant:</label>
+        <label for="plant-filter" class="text-sm font-medium text-gray-700">Tanaman:</label>
         <select
           id="plant-filter"
           v-model="filters.plantId"
           class="w-48 p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
         >
-          <option value="">All Plants</option>
+          <option value="">Semua Tanaman</option>
           <option v-for="plant in plants" :key="plant.id" :value="plant.id">
             {{ plant.name }}
           </option>
@@ -34,11 +34,10 @@
         @click="openAddModal"
         class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
       >
-        Add New Batch for {{ selectedPlantName }}
+        Tambah Batch Baru untuk {{ selectedPlantName }}
       </button>
     </div>
 
-    <!-- Data Table -->
     <div class="bg-white rounded-xl shadow-md overflow-hidden">
       <table class="min-w-full">
         <thead class="bg-gray-50">
@@ -47,35 +46,33 @@
               v-if="!filters.plantId"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Plant Name
+              Nama Tanaman
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Planting Date
+              Tanggal Tanam
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Location
+              Lokasi
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Current Stage & Tasks
+              Fase & Tugas Saat Ini
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Action
+              Aksi
             </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-if="isLoading">
-            <td :colspan="tableColspan" class="text-center py-10 text-gray-500">
-              Loading batches...
-            </td>
+            <td :colspan="tableColspan" class="text-center py-10 text-gray-500">Memuat batch...</td>
           </tr>
           <tr v-else-if="errorMessage">
             <td :colspan="tableColspan" class="text-center py-10 text-red-500">
@@ -84,7 +81,7 @@
           </tr>
           <tr v-else-if="batches.length === 0">
             <td :colspan="tableColspan" class="text-center py-10 text-gray-500">
-              No batches found.
+              Tidak ada batch yang ditemukan.
             </td>
           </tr>
           <tr v-for="batch in batches" :key="batch.id">
@@ -119,7 +116,7 @@
                   >
                     {{ batch.dailyStatus.stageName }}
                   </span>
-                  <span class="text-sm text-gray-500">Day {{ batch.dailyStatus.age }}</span>
+                  <span class="text-sm text-gray-500">Hari ke {{ batch.dailyStatus.age }}</span>
                 </div>
 
                 <div
@@ -135,7 +132,9 @@
                   </span>
                 </div>
 
-                <div v-else class="text-xs text-gray-500 mt-2">No tasks scheduled for today.</div>
+                <div v-else class="text-xs text-gray-500 mt-2">
+                  Tidak ada tugas yang dijadwalkan untuk hari ini.
+                </div>
               </div>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -143,13 +142,13 @@
                 href="#"
                 @click.prevent="openEditModal(batch)"
                 class="text-indigo-600 hover:text-indigo-900"
-                >Edit</a
+                >Ubah</a
               >
               <a
                 href="#"
                 @click.prevent="openDeleteModal(batch)"
                 class="ml-4 text-red-600 hover:text-red-900"
-                >Delete</a
+                >Hapus</a
               >
             </td>
           </tr>
@@ -164,7 +163,7 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Add New Planting Batch' : 'Edit Planting Batch' }}
+          {{ modalMode === 'add' ? 'Tambah Batch Tanam Baru' : 'Ubah Batch Tanam' }}
         </h2>
         <div
           v-if="modalErrorMessage"
@@ -176,7 +175,7 @@
         <form @submit.prevent="saveBatch">
           <div class="mb-4">
             <label for="plantingDate" class="block text-sm font-medium text-gray-700"
-              >Planting Date *</label
+              >Tanggal Tanam *</label
             >
             <input
               type="date"
@@ -187,14 +186,14 @@
             />
           </div>
           <div class="mb-4">
-            <label for="plant" class="block text-sm font-medium text-gray-700">Plant *</label>
+            <label for="plant" class="block text-sm font-medium text-gray-700">Tanaman *</label>
             <select
               id="plant"
               v-model="currentBatch.plantId"
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
               required
             >
-              <option disabled value="">Select a plant</option>
+              <option disabled value="">Pilih tanaman</option>
               <option v-for="plant in plants" :key="plant.id" :value="plant.id">
                 {{ plant.name }}
               </option>
@@ -202,7 +201,7 @@
           </div>
           <div class="mb-4">
             <label for="bedLocations" class="block text-sm font-medium text-gray-700"
-              >Bed Locations *</label
+              >Lokasi Bedengan *</label
             >
             <div class="mt-1 p-2 border border-gray-300 rounded-lg">
               <div class="flex flex-wrap gap-2 mb-2" v-if="currentBatch.locationIds.length > 0">
@@ -222,7 +221,7 @@
                 </span>
               </div>
               <select v-model="locationToAdd" class="w-full border-none focus:ring-0">
-                <option :value="null" disabled>Add a location...</option>
+                <option :value="null" disabled>Tambah lokasi...</option>
                 <option v-for="loc in availableLocations" :key="loc.id" :value="loc.id">
                   {{ loc.name }}
                 </option>
@@ -231,7 +230,7 @@
           </div>
           <div v-if="modalMode === 'edit'" class="mb-6">
             <label for="harvestDate" class="block text-sm font-medium text-gray-700"
-              >Harvest Date</label
+              >Tanggal Panen</label
             >
             <input
               type="date"
@@ -246,14 +245,14 @@
               @click="closeModal"
               class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : 'Save' }}
+              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>
         </form>
@@ -266,7 +265,7 @@
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
         <div
           v-if="modalErrorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -275,22 +274,22 @@
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
         <p>
-          Are you sure you want to delete the batch for "{{ batchToDelete?.plant.name }}" planted on
-          {{ formatDate(batchToDelete?.plantingDate) }}?
+          Apakah Anda yakin ingin menghapus batch untuk "{{ batchToDelete?.plant.name }}" yang
+          ditanam pada {{ formatDate(batchToDelete?.plantingDate) }}?
         </p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
             @click="closeDeleteModal"
             class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
           >
-            Cancel
+            Batal
           </button>
           <button
             @click="deleteBatch"
             class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             :disabled="isSaving"
           >
-            {{ isSaving ? 'Deleting...' : 'Delete' }}
+            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
           </button>
         </div>
       </div>
@@ -329,7 +328,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    errorMessage.value = 'Authentication error.'
+    errorMessage.value = 'Kesalahan autentikasi.'
     return null
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
@@ -343,7 +342,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -376,7 +375,7 @@ const fetchPlants = async () => {
     const result = await apiFetch('/plants')
     plants.value = result.data
   } catch (error) {
-    console.error('Failed to fetch plants:', error)
+    console.error('Gagal mengambil data tanaman:', error)
   }
 }
 
@@ -385,7 +384,7 @@ const fetchBedLocations = async () => {
     const result = await apiFetch('/bed-locations')
     bedLocations.value = result.data
   } catch (error) {
-    console.error('Failed to fetch bed locations:', error)
+    console.error('Gagal mengambil data lokasi bedengan:', error)
   }
 }
 
@@ -462,20 +461,21 @@ const openEditModal = (batch) => {
   modalErrorMessage.value = ''
   modalMode.value = 'edit'
 
-  // **FIXED**: To avoid reactivity issues, find the original, complete batch object from our master list.
-  const originalBatch = batches.value.find(b => b.id === batch.id)
-  
+  const originalBatch = batches.value.find((b) => b.id === batch.id)
+
   if (!originalBatch) {
-    setModalError({ message: "Could not find batch data to edit." });
-    return;
+    setModalError({ message: 'Tidak dapat menemukan data batch untuk diubah.' })
+    return
   }
 
   currentBatch.value = {
     id: originalBatch.id,
-    plantId: originalBatch.plantId, // Use the top-level plantId from the original object
+    plantId: originalBatch.plantId,
     plantingDate: originalBatch.plantingDate ? originalBatch.plantingDate.split('T')[0] : '',
     harvestDate: originalBatch.harvestDate ? originalBatch.harvestDate.split('T')[0] : null,
-    locationIds: Array.isArray(originalBatch.locations) ? originalBatch.locations.map((loc) => loc.id) : [],
+    locationIds: Array.isArray(originalBatch.locations)
+      ? originalBatch.locations.map((loc) => loc.id)
+      : [],
   }
   isModalOpen.value = true
 }
@@ -492,16 +492,16 @@ const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 // --- COMPUTED & HELPERS ---
 const selectedPlantName = computed(() => {
   const selected = plants.value.find((p) => p.id === filters.value.plantId)
-  return selected ? selected.name : 'All Plants'
+  return selected ? selected.name : 'Semua Tanaman'
 })
 
-const tableColspan = computed(() => (filters.value.plantId ? 5 : 6))
+const tableColspan = computed(() => (filters.value.plantId ? 4 : 5))
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'
   const date = new Date(dateString)
   const userTimezoneOffset = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() + userTimezoneOffset).toLocaleDateString('en-GB', {
+  return new Date(date.getTime() + userTimezoneOffset).toLocaleDateString('id-ID', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -525,9 +525,9 @@ const removeLocation = (idToRemove) => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

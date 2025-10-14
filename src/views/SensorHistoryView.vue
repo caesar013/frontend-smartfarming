@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Sensor History Data</h1>
-        <p class="text-gray-500">Analyze historical data from your sensors</p>
+        <h1 class="text-3xl font-bold text-gray-800">Data Riwayat Sensor</h1>
+        <p class="text-gray-500">Analisis data historis dari sensor Anda</p>
       </div>
       <div class="flex items-center space-x-4">
         <!-- Time Range Filters -->
@@ -18,7 +18,7 @@
                 : 'bg-gray-200 text-gray-700',
             ]"
           >
-            Hourly
+            Per Jam
           </button>
           <button
             @click="setTimeRange('DAILY')"
@@ -29,7 +29,7 @@
                 : 'bg-gray-200 text-gray-700',
             ]"
           >
-            Daily
+            Harian
           </button>
         </div>
         <!-- Date Range Picker -->
@@ -38,7 +38,7 @@
             v-model="dateRange"
             :config="flatpickrConfig"
             class="w-64 p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
-            placeholder="Enter a date range"
+            placeholder="Masukkan rentang tanggal"
           ></flat-pickr>
         </div>
         <div class="text-right">
@@ -47,8 +47,7 @@
         </div>
       </div>
     </div>
-    <!-- Loading / Error / No Data States -->
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Loading chart data...</div>
+    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat data grafik...</div>
     <div
       v-else-if="errorMessage"
       class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -57,7 +56,7 @@
       <span class="block sm:inline">{{ errorMessage }}</span>
     </div>
     <div v-else-if="!hasData" class="text-center py-20 text-gray-500">
-      No data available for the selected period.
+      Tidak ada data yang tersedia untuk periode yang dipilih.
     </div>
 
     <!-- Chart Display -->
@@ -76,7 +75,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Temperature
+              Suhu
             </button>
             <button
               @click="activeDhtMetric = 'viciHumidity'"
@@ -87,7 +86,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Humidity
+              Kelembapan
             </button>
             <button
               @click="activeDhtMetric = 'viciLuminosity'"
@@ -98,7 +97,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Luminosity
+              Pencahayaan
             </button>
           </div>
         </div>
@@ -121,7 +120,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Temperature
+              Suhu
             </button>
             <button
               @click="activeNpk1Metric = 'soilHumidity'"
@@ -132,7 +131,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Humidity
+              Kelembapan
             </button>
             <button
               @click="activeNpk1Metric = 'soilPh'"
@@ -176,7 +175,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Phosphorus
+              Fosfor
             </button>
             <button
               @click="activeNpk1Metric = 'soilPotassium'"
@@ -187,7 +186,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Potassium
+              Kalium
             </button>
           </div>
         </div>
@@ -210,7 +209,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Temperature
+              Suhu
             </button>
             <button
               @click="activeNpk2Metric = 'soilHumidity'"
@@ -221,7 +220,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Humidity
+              Kelembapan
             </button>
             <button
               @click="activeNpk2Metric = 'soilPh'"
@@ -265,7 +264,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Phosphorus
+              Fosfor
             </button>
             <button
               @click="activeNpk2Metric = 'soilPotassium'"
@@ -276,7 +275,7 @@
                   : 'bg-gray-200 text-gray-700',
               ]"
             >
-              Potassium
+              Kalium
             </button>
           </div>
         </div>
@@ -346,7 +345,7 @@ const flatpickrConfig = {
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    throw new Error('Authentication error.')
+    throw new Error('Kesalahan autentikasi.')
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
     ...options,
@@ -359,7 +358,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -397,7 +396,7 @@ const fetchData = async () => {
     npk2Data.value = result.data?.npk2 || []
   } catch (error) {
     setPageError(error)
-    console.error('Error fetching sensor history:', error)
+    console.error('Gagal mengambil riwayat sensor:', error)
   } finally {
     isLoading.value = false
   }
@@ -416,7 +415,7 @@ const createChartData = (data, activeMetricKey) => {
     if (filters.value.range.time_range === 'HOURLY') {
       const date = new Date(item.date)
       date.setHours(item.hour)
-      return date.toLocaleTimeString('en-GB', {
+      return date.toLocaleTimeString('id-ID', {
         day: '2-digit',
         month: 'short',
         hour: '2-digit',
@@ -424,7 +423,7 @@ const createChartData = (data, activeMetricKey) => {
       })
     } else {
       const date = new Date(item.date)
-      return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
     }
   })
   const dataPoints = data.map((item) => item[activeMetricKey])
@@ -463,9 +462,9 @@ const setTimeRange = (range) => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -473,7 +472,7 @@ const updateDateTime = () => {
   })
 }
 
-// --- Lifecycle and Watchers ---
+// --- Lifecycle dan Watchers ---
 onMounted(() => {
   fetchData()
   updateDateTime()

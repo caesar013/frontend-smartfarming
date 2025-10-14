@@ -2,7 +2,7 @@
   <div class="relative min-h-screen bg-gray-100">
     <img
       src="@/assets/login.jpg"
-      alt="Background"
+      alt="Latar Belakang"
       class="absolute inset-0 w-full h-full object-cover"
     />
     <div
@@ -10,15 +10,15 @@
     >
       <div class="w-full max-w-md mx-auto">
         <div class="text-left mb-10">
-          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Set Your Password</h1>
+          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Atur Kata Sandi Anda</h1>
           <p class="text-gray-500 mt-2">
-            Welcome! Please create a password to activate your account.
+            Selamat datang! Silakan buat kata sandi untuk mengaktifkan akun Anda.
           </p>
         </div>
 
         <!-- Loading State -->
         <div v-if="isLoading" class="text-center">
-          <p class="text-gray-500">Validating token and setting password...</p>
+          <p class="text-gray-500">Memvalidasi token dan mengatur kata sandi...</p>
         </div>
 
         <!-- Error/Success Message Display -->
@@ -35,13 +35,13 @@
         <form @submit.prevent="setPassword" v-if="!isSuccess">
           <div class="mb-4 relative">
             <label for="password" class="block text-sm font-medium text-gray-700 mb-1"
-              >Password</label
+              >Kata Sandi</label
             >
             <input
               :type="showPassword ? 'text' : 'password'"
               id="password"
               v-model="passwordForm.password"
-              placeholder="Enter your new password"
+              placeholder="Masukkan kata sandi baru Anda"
               class="password-input appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -50,19 +50,46 @@
               @click="showPassword = !showPassword"
               class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 top-6"
             >
-              <svg v-if="showPassword" class="h-6 w-6 text-gray-500" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-              <svg v-else class="h-6 w-6 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243" /></svg>
+              <svg
+                v-if="showPassword"
+                class="h-6 w-6 text-gray-500"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                ></path>
+              </svg>
+              <svg
+                v-else
+                class="h-6 w-6 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243"
+                />
+              </svg>
             </button>
           </div>
           <div class="mb-6 relative">
             <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1"
-              >Confirm Password</label
+              >Konfirmasi Kata Sandi</label
             >
             <input
               :type="showConfirmPassword ? 'text' : 'password'"
               id="password_confirmation"
               v-model="passwordForm.password_confirmation"
-              placeholder="Confirm your new password"
+              placeholder="Konfirmasi kata sandi baru Anda"
               class="password-input appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
               required
             />
@@ -71,8 +98,35 @@
               @click="showConfirmPassword = !showConfirmPassword"
               class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 top-6"
             >
-              <svg v-if="showConfirmPassword" class="h-6 w-6 text-gray-500" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" stroke="currentColor"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-              <svg v-else class="h-6 w-6 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243" /></svg>
+              <svg
+                v-if="showConfirmPassword"
+                class="h-6 w-6 text-gray-500"
+                fill="none"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                ></path>
+              </svg>
+              <svg
+                v-else
+                class="h-6 w-6 text-gray-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243"
+                />
+              </svg>
             </button>
           </div>
 
@@ -82,14 +136,14 @@
               :disabled="isLoading || !token"
               class="bg-brand-primary hover:bg-opacity-90 text-white font-bold py-3 px-6 rounded-lg w-full focus:outline-none focus:shadow-outline transition duration-300 disabled:bg-gray-400"
             >
-              Set Password & Activate Account
+              Atur Kata Sandi & Aktifkan Akun
             </button>
           </div>
         </form>
 
         <div v-if="isSuccess" class="text-center mt-6">
           <RouterLink to="/login" class="font-bold text-brand-primary hover:underline">
-            Proceed to Login
+            Lanjutkan ke Halaman Login
           </RouterLink>
         </div>
       </div>
@@ -129,7 +183,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -153,7 +207,7 @@ const setFormError = (error) => {
 // --- LOGIC ---
 const setPassword = async () => {
   if (passwordForm.value.password !== passwordForm.value.password_confirmation) {
-    setFormError({ message: 'Passwords do not match.' })
+    setFormError({ message: 'Kata sandi tidak cocok.' })
     return
   }
 
@@ -172,7 +226,7 @@ const setPassword = async () => {
       body: JSON.stringify(payload),
     })
 
-    message.value = 'Your account has been activated successfully! You can now log in.'
+    message.value = 'Akun Anda telah berhasil diaktifkan! Anda sekarang dapat login.'
     messageType.value = 'success'
     isSuccess.value = true
   } catch (error) {
@@ -188,7 +242,8 @@ onMounted(() => {
   if (urlToken) {
     token.value = urlToken
   } else {
-    message.value = 'Invitation token is missing or invalid. Please check the link in your email.'
+    message.value =
+      'Token undangan tidak ada atau tidak valid. Silakan periksa tautan di email Anda.'
     messageType.value = 'error'
   }
 })

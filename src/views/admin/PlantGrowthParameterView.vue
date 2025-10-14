@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Plant Growth Parameters</h1>
-        <p class="text-gray-500">Manage ideal growth parameters for each plant and stage.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Parameter Pertumbuhan Tanaman</h1>
+        <p class="text-gray-500">Kelola parameter pertumbuhan ideal untuk setiap tanaman dan fase.</p>
       </div>
       <div class="text-right">
         <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -15,23 +15,22 @@
     <!-- Plant Filter -->
     <div class="mb-6">
       <label for="plant-filter" class="block text-sm font-medium text-gray-700 mb-1"
-        >Select Plant to Manage</label
+        >Pilih Tanaman untuk Dikelola</label
       >
       <select
         id="plant-filter"
         v-model="selectedPlantId"
         class="w-full md:w-1/3 p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
       >
-        <option :value="null" disabled>-- Please select a plant --</option>
+        <option :value="null" disabled>-- Silakan pilih tanaman --</option>
         <option v-for="plant in plants" :key="plant.id" :value="plant.id">{{ plant.name }}</option>
       </select>
     </div>
 
-    <!-- Loading / Error / No Data States -->
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Loading parameters...</div>
+    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat parameter...</div>
     <div v-else-if="errorMessage" class="text-center py-20 text-red-500">{{ errorMessage }}</div>
     <div v-else-if="!selectedPlantId" class="text-center py-20 text-gray-500">
-      Please select a plant to view its parameters.
+      Silakan pilih tanaman untuk melihat parameternya.
     </div>
 
     <!-- Parameters Form -->
@@ -53,12 +52,12 @@
         @submit.prevent="saveParameters(stage.id)"
         class="bg-white p-6 rounded-xl shadow-md"
       >
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">{{ stage.name }} Stage</h2>
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Fase {{ stage.name }}</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <!-- Age Range -->
           <div class="col-span-1 md:col-span-2 lg:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Age Range (days)</label>
+            <label class="block text-sm font-medium text-gray-700">Rentang Umur (hari)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
                 type="number"
@@ -71,14 +70,14 @@
                 type="number"
                 v-model="editableParameters[stage.id].maxAge"
                 class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Max"
+                placeholder="Maks"
               />
             </div>
           </div>
 
           <!-- Soil EC -->
           <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Soil EC (ppm)</label>
+            <label class="block text-sm font-medium text-gray-700">EC Tanah (ppm)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
                 type="number"
@@ -91,14 +90,14 @@
                 type="number"
                 v-model="editableParameters[stage.id].maxSoilEc"
                 class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Max"
+                placeholder="Maks"
               />
             </div>
           </div>
 
           <!-- Soil Humidity -->
           <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Soil Humidity (%)</label>
+            <label class="block text-sm font-medium text-gray-700">Kelembapan Tanah (%)</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
                 type="number"
@@ -111,13 +110,13 @@
                 type="number"
                 v-model="editableParameters[stage.id].maxSoilHumidity"
                 class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Max"
+                placeholder="Maks"
               />
             </div>
           </div>
 
           <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Soil pH</label>
+            <label class="block text-sm font-medium text-gray-700">pH Tanah</label>
             <div class="flex items-center space-x-2 mt-1">
               <input
                 type="number"
@@ -132,7 +131,7 @@
                 step="0.1"
                 v-model="editableParameters[stage.id].maxPh"
                 class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Max"
+                placeholder="Maks"
               />
             </div>
           </div>
@@ -144,7 +143,7 @@
             class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
             :disabled="isSaving[stage.id]"
           >
-            {{ isSaving[stage.id] ? 'Saving...' : `Save ${stage.name} Parameters` }}
+            {{ isSaving[stage.id] ? 'Menyimpan...' : `Simpan Parameter ${stage.name}` }}
           </button>
         </div>
       </form>
@@ -179,7 +178,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    errorMessage.value = 'Authentication error.'
+    errorMessage.value = 'Kesalahan autentikasi.'
     return null
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
@@ -193,8 +192,8 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
-    error.errors = errorData.errors // Attach validation errors
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
+    error.errors = errorData.errors // Lampirkan error validasi
     throw error
   }
   if (response.status === 204) return null
@@ -245,8 +244,8 @@ const prepareEditableData = () => {
           maxSoilEc: null,
           minSoilHumidity: null,
           maxSoilHumidity: null,
-          minPh: null, // **ADDED**
-          maxPh: null,   // **ADDED**
+          minPh: null,
+          maxPh: null,
         }
   })
   editableParameters.value = newEditableParams
@@ -282,14 +281,14 @@ const saveParameters = async (stageId) => {
     maxSoilEc: paramsToSave.maxSoilEc,
     minSoilHumidity: paramsToSave.minSoilHumidity,
     maxSoilHumidity: paramsToSave.maxSoilHumidity,
-    minPh: paramsToSave.minPh, // **ADDED**
-    maxPh: paramsToSave.maxPh,   // **ADDED**
+    minPh: paramsToSave.minPh,
+    maxPh: paramsToSave.maxPh,
   }
-  console.log('Saving parameters with payload:', payload)
+  console.log('Menyimpan parameter dengan payload:', payload)
 
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
-    setFormMessage(`Parameters for ${growthStages.value.find((s) => s.id === stageId).name} stage saved successfully!`, 'success')
+    setFormMessage(`Parameter untuk fase ${growthStages.value.find((s) => s.id === stageId).name} berhasil disimpan!`, 'success')
     await fetchInitialData()
     prepareEditableData()
   } catch (error) {
@@ -307,9 +306,9 @@ const saveParameters = async (stageId) => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

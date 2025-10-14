@@ -3,15 +3,15 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manage Actuator Types</h1>
-        <p class="text-gray-500">Add, edit, or delete master data for actuator types.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Kelola Tipe Aktuator</h1>
+        <p class="text-gray-500">Tambah, ubah, atau hapus data master untuk tipe aktuator.</p>
       </div>
       <div class="flex items-center space-x-4">
         <button
           @click="openAddModal"
           class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
         >
-          Add New Actuator Type
+          Tambah Tipe Aktuator Baru
         </button>
         <div class="text-right">
           <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -28,29 +28,31 @@
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Type Name
+              Nama Tipe
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Description
+              Deskripsi
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Action
+              Aksi
             </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-if="isLoading">
-            <td colspan="3" class="text-center py-10 text-gray-500">Loading actuator types...</td>
+            <td colspan="3" class="text-center py-10 text-gray-500">Memuat tipe aktuator...</td>
           </tr>
           <tr v-else-if="errorMessage">
             <td colspan="3" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
           </tr>
           <tr v-else-if="actuatorTypes.length === 0">
-            <td colspan="3" class="text-center py-10 text-gray-500">No actuator types found.</td>
+            <td colspan="3" class="text-center py-10 text-gray-500">
+              Tidak ada tipe aktuator yang ditemukan.
+            </td>
           </tr>
           <tr v-for="type in actuatorTypes" :key="type.id">
             <td class="px-6 py-4 whitespace-nowrap font-medium">{{ type.typeName }}</td>
@@ -62,13 +64,13 @@
                 href="#"
                 @click.prevent="openEditModal(type)"
                 class="text-indigo-600 hover:text-indigo-900"
-                >Edit</a
+                >Ubah</a
               >
               <a
                 href="#"
                 @click.prevent="openDeleteModal(type)"
                 class="ml-4 text-red-600 hover:text-red-900"
-                >Delete</a
+                >Hapus</a
               >
             </td>
           </tr>
@@ -79,7 +81,7 @@
     <!-- Pagination Controls -->
     <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
       <span class="text-sm text-gray-700">
-        Showing page {{ pagination.currentPage }} of {{ pagination.lastPage }}
+        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
       </span>
       <div>
         <button
@@ -87,14 +89,14 @@
           :disabled="pagination.currentPage <= 1"
           class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
         >
-          Previous
+          Sebelumnya
         </button>
         <button
           @click="changePage(pagination.currentPage + 1)"
           :disabled="pagination.currentPage >= pagination.lastPage"
           class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
         >
-          Next
+          Berikutnya
         </button>
       </div>
     </div>
@@ -106,7 +108,7 @@
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Add New Actuator Type' : 'Edit Actuator Type' }}
+          {{ modalMode === 'add' ? 'Tambah Tipe Aktuator Baru' : 'Ubah Tipe Aktuator' }}
         </h2>
         <div
           v-if="modalErrorMessage"
@@ -118,7 +120,7 @@
         <form @submit.prevent="saveActuatorType">
           <div class="mb-4">
             <label for="typeName" class="block text-sm font-medium text-gray-700"
-              >Type Name *</label
+              >Nama Tipe *</label
             >
             <input
               type="text"
@@ -130,7 +132,7 @@
           </div>
           <div class="mb-6">
             <label for="description" class="block text-sm font-medium text-gray-700"
-              >Description</label
+              >Deskripsi</label
             >
             <textarea
               id="description"
@@ -145,14 +147,14 @@
               @click="closeModal"
               class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : 'Save' }}
+              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
             </button>
           </div>
         </form>
@@ -165,7 +167,7 @@
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Confirm Deletion</h2>
+        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
         <div
           v-if="modalErrorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -173,20 +175,20 @@
         >
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
-        <p>Are you sure you want to delete the type "{{ actuatorTypeToDelete?.typeName }}"?</p>
+        <p>Apakah Anda yakin ingin menghapus tipe "{{ actuatorTypeToDelete?.typeName }}"?</p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
             @click="closeDeleteModal"
             class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
           >
-            Cancel
+            Batal
           </button>
           <button
             @click="deleteActuatorType"
             class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             :disabled="isSaving"
           >
-            {{ isSaving ? 'Deleting...' : 'Delete' }}
+            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
           </button>
         </div>
       </div>
@@ -217,7 +219,7 @@ const modalMode = ref('add')
 const currentActuatorType = ref({})
 const actuatorTypeToDelete = ref(null)
 
-// Clock state
+// State Jam
 const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
@@ -226,7 +228,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    errorMessage.value = 'Authentication error.'
+    errorMessage.value = 'Kesalahan autentikasi.'
     return null
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
@@ -240,7 +242,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -356,9 +358,9 @@ const changePage = (page) => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

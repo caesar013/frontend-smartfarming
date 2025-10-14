@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Good Afternoon</h1>
-        <p class="text-gray-500">Welcome back to your management system</p>
+        <h1 class="text-3xl font-bold text-gray-800">{{ greeting }}</h1>
+        <p class="text-gray-500">Selamat datang kembali di sistem manajemen Anda</p>
       </div>
       <div class="text-right">
         <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -45,7 +45,7 @@
 
     <!-- Loading State -->
     <div v-if="isLoading" class="text-center py-10">
-      <p class="text-gray-500">Loading sensor data...</p>
+      <p class="text-gray-500">Memuat data sensor...</p>
     </div>
 
     <!-- Error State -->
@@ -134,7 +134,7 @@
         </div>
       </div>
 
-      <!-- **NEW** Today's Recommendations Card -->
+      <!-- Today's Recommendations Card -->
       <div v-if="todaysRecommendations.length > 0" class="bg-white p-6 rounded-xl shadow-md">
         <h2 class="text-xl font-bold text-gray-800 border-b pb-2 mb-4">Rekomendasi Hari Ini</h2>
         <ul class="space-y-4 max-h-64 overflow-y-auto">
@@ -170,6 +170,14 @@ const activeFilter = ref('DHT')
 let timeInterval
 
 // --- COMPUTED PROPERTIES ---
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 11) return 'Selamat Pagi'
+  if (hour < 15) return 'Selamat Siang'
+  if (hour < 19) return 'Selamat Sore'
+  return 'Selamat Malam'
+})
+
 const selectedNpkData = computed(() => {
   if (!sensorData.value) return null
   if (activeFilter.value === 'NPK 1') {
@@ -189,7 +197,7 @@ const todaysRecommendations = computed(() => {
 // --- API FETCHING ---
 const fetchSensorData = async () => {
   const token = localStorage.getItem('authToken')
-  if (!token) throw new Error('Authentication error. Please log in again.')
+  if (!token) throw new Error('Kesalahan autentikasi. Silakan masuk kembali.')
 
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api/sensor-readings/latest`, {
     method: 'GET',
@@ -201,27 +209,25 @@ const fetchSensorData = async () => {
 
   const result = await response.json()
   if (!response.ok) {
-    throw new Error(result.message || 'Failed to fetch sensor data.')
+    throw new Error(result.message || 'Gagal mengambil data sensor.')
   }
   sensorData.value = result.data
 }
 
 const fetchRecommendations = async () => {
-  // This is an external API, so no auth token is needed
   const response = await fetch(`${import.meta.env.VITE_RECOMMENDATION_API_URL}`, {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
   })
-    
+
   if (!response.ok) {
-    // We don't throw an error here to prevent the whole page from failing if only this service is down
-    console.error('Could not connect to the recommendation service.')
+    console.error('Tidak dapat terhubung ke layanan rekomendasi.')
     return
   }
   const data = await response.json()
-  data.sort((a, b) => a.Jam.localeCompare(b.Jam)) // Sort by time
+  data.sort((a, b) => a.Jam.localeCompare(b.Jam))
   recommendations.value = data
 }
 
@@ -245,7 +251,7 @@ const updateDateTime = () => {
   currentTime.value =
     now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -263,7 +269,7 @@ onMounted(async () => {
     await Promise.all([fetchSensorData(), fetchRecommendations()])
   } catch (error) {
     errorMessage.value = error.message
-    console.error('Dashboard fetch error:', error)
+    console.error('Gagal mengambil data dasbor:', error)
     setTimeout(() => {
       errorMessage.value = ''
     }, 5000)

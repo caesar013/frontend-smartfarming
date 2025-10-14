@@ -97,8 +97,12 @@ const fetchRecommendations = async () => {
   isLoading.value = true
   errorMessage.value = ''
   try {
-    // This is an external API, so we don't use the apiFetch helper with auth tokens
-    const response = await fetch(`${import.meta.env.VITE_RECOMMENDATION_API_URL}`, {
+    const apiUrl = import.meta.env.VITE_RECOMMENDATION_API_URL
+    if (!apiUrl) {
+      throw new Error('URL API rekomendasi belum diatur.')
+    }
+
+    const response = await fetch(apiUrl, {
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
@@ -109,12 +113,14 @@ const fetchRecommendations = async () => {
       throw new Error('Gagal terhubung ke layanan rekomendasi.')
     }
     const data = await response.json()
-    // Sort data by date and time to ensure correct order
     data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     recommendations.value = data
   } catch (error) {
     errorMessage.value = error.message
     console.error('Gagal mengambil rekomendasi:', error)
+    setTimeout(() => {
+      errorMessage.value = ''
+    }, 5000)
   } finally {
     isLoading.value = false
   }
@@ -122,20 +128,18 @@ const fetchRecommendations = async () => {
 
 // --- COMPUTED PROPERTIES ---
 const groupedRecommendations = computed(() => {
-  // **MODIFIED**: Filter recommendations for the last 7 days
-  const today = new Date();
-  today.setHours(23, 59, 59, 999); // Set to the end of today for accurate comparison
+  const today = new Date()
+  today.setHours(23, 59, 59, 999)
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(today.getDate() - 7);
-  sevenDaysAgo.setHours(0, 0, 0, 0); // Set to the beginning of the day, 7 days ago
+  const sevenDaysAgo = new Date()
+  sevenDaysAgo.setDate(today.getDate() - 7)
+  sevenDaysAgo.setHours(0, 0, 0, 0)
 
-  const filteredRecs = recommendations.value.filter(rec => {
-    // The API provides date as 'YYYY-MM-DD'. To avoid timezone issues, we can parse it manually.
-    const parts = rec.Tanggal.split('-');
-    const recDate = new Date(parts[0], parts[1] - 1, parts[2]);
-    return recDate >= sevenDaysAgo && recDate <= today;
-  });
+  const filteredRecs = recommendations.value.filter((rec) => {
+    const parts = rec.Tanggal.split('-')
+    const recDate = new Date(parts[0], parts[1] - 1, parts[2])
+    return recDate >= sevenDaysAgo && recDate <= today
+  })
 
   return filteredRecs.reduce((acc, rec) => {
     const date = rec.Tanggal
@@ -150,9 +154,8 @@ const groupedRecommendations = computed(() => {
 // --- HELPERS ---
 const formatDate = (dateString) => {
   const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
-  const parts = dateString.split('-');
-  // new Date(year, monthIndex, day) - This correctly creates a date in the local timezone
-  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  const parts = dateString.split('-')
+  const date = new Date(parts[0], parts[1] - 1, parts[2])
   return date.toLocaleDateString('id-ID', options)
 }
 

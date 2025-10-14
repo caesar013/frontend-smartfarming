@@ -3,15 +3,15 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">User Management</h1>
-        <p class="text-gray-500">View, manage, and invite new users.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Manajemen Pengguna</h1>
+        <p class="text-gray-500">Lihat, kelola, dan undang pengguna baru.</p>
       </div>
       <div class="flex items-center space-x-4">
         <button
           @click="openInviteModal"
           class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
         >
-          Invite New User
+          Undang Pengguna Baru
         </button>
         <div class="text-right">
           <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -28,17 +28,17 @@
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              User
+              Pengguna
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Username
+              Nama Pengguna
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Role
+              Peran
             </th>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
@@ -48,19 +48,21 @@
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
-              Action
+              Aksi
             </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-if="isLoading">
-            <td colspan="5" class="text-center py-10 text-gray-500">Loading users...</td>
+            <td colspan="5" class="text-center py-10 text-gray-500">Memuat pengguna...</td>
           </tr>
           <tr v-else-if="errorMessage">
             <td colspan="5" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
           </tr>
           <tr v-else-if="users.length === 0">
-            <td colspan="5" class="text-center py-10 text-gray-500">No other users found.</td>
+            <td colspan="5" class="text-center py-10 text-gray-500">
+              Tidak ada pengguna lain yang ditemukan.
+            </td>
           </tr>
           <tr v-for="user in users" :key="user.id">
             <td class="px-6 py-4 whitespace-nowrap">
@@ -69,7 +71,7 @@
                   <img
                     class="h-10 w-10 rounded-full object-cover"
                     :src="user.avatar || defaultAvatar"
-                    alt="User Avatar"
+                    alt="Avatar Pengguna"
                   />
                 </div>
                 <div class="ml-4">
@@ -87,12 +89,12 @@
                   user.is_ban ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800',
                 ]"
               >
-                {{ user.is_ban ? 'Banned' : 'Active' }}
+                {{ user.is_ban ? 'Diblokir' : 'Aktif' }}
               </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <button @click="openManageModal(user)" class="text-indigo-600 hover:text-indigo-900">
-                Manage
+                Kelola
               </button>
             </td>
           </tr>
@@ -106,7 +108,7 @@
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">Manage User: {{ currentUser.fullname }}</h2>
+        <h2 class="text-2xl font-bold mb-6">Kelola Pengguna: {{ currentUser.fullname }}</h2>
         <div
           v-if="modalErrorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -117,7 +119,7 @@
         <form @submit.prevent="saveChanges">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Full Name</label>
+              <label class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
               <input
                 type="text"
                 v-model="currentUser.fullname"
@@ -125,7 +127,7 @@
               />
             </div>
             <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Username</label>
+              <label class="block text-sm font-medium text-gray-700">Nama Pengguna</label>
               <input
                 type="text"
                 v-model="currentUser.username"
@@ -141,7 +143,7 @@
               />
             </div>
             <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Role</label>
+              <label class="block text-sm font-medium text-gray-700">Peran</label>
               <select
                 v-model="currentUser.urole_id"
                 class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
@@ -159,7 +161,7 @@
                 v-model="currentUser.is_ban"
                 class="form-checkbox h-5 w-5 text-red-600 rounded"
               />
-              <span class="ml-2 text-gray-700">Is Banned</span>
+              <span class="ml-2 text-gray-700">Telah Diblokir</span>
             </label>
           </div>
           <div class="flex justify-end space-x-4 mt-8">
@@ -168,14 +170,14 @@
               @click="closeModal"
               class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : 'Save Changes' }}
+              {{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}
             </button>
           </div>
         </form>
@@ -188,7 +190,7 @@
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">Invite New User</h2>
+        <h2 class="text-2xl font-bold mb-6">Undang Pengguna Baru</h2>
         <div
           v-if="modalErrorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -199,7 +201,7 @@
         <form @submit.prevent="inviteUser">
           <div class="mb-4">
             <label for="invite-fullname" class="block text-sm font-medium text-gray-700"
-              >Full Name *</label
+              >Nama Lengkap *</label
             >
             <input
               type="text"
@@ -211,7 +213,7 @@
           </div>
           <div class="mb-4">
             <label for="invite-username" class="block text-sm font-medium text-gray-700"
-              >Username *</label
+              >Nama Pengguna *</label
             >
             <input
               type="text"
@@ -239,14 +241,14 @@
               @click="closeInviteModal"
               class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
               :disabled="isInviting"
             >
-              {{ isInviting ? 'Sending Invite...' : 'Send Invite' }}
+              {{ isInviting ? 'Mengirim Undangan...' : 'Kirim Undangan' }}
             </button>
           </div>
         </form>
@@ -286,7 +288,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    errorMessage.value = 'Authentication error.'
+    errorMessage.value = 'Kesalahan autentikasi.'
     return null
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
@@ -300,7 +302,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -391,14 +393,14 @@ const saveChanges = async () => {
   }
 
   if (updatePromises.length === 0) {
-    alert('No changes to save.')
+    alert('Tidak ada perubahan untuk disimpan.')
     isSaving.value = false
     return
   }
 
   try {
     await Promise.all(updatePromises)
-    alert('User updated successfully!')
+    alert('Pengguna berhasil diperbarui!')
     closeModal()
     fetchInitialData()
   } catch (error) {
@@ -431,7 +433,7 @@ const inviteUser = async () => {
       method: 'POST',
       body: JSON.stringify(payload),
     })
-    alert('Invitation sent successfully!')
+    alert('Undangan berhasil dikirim!')
     closeInviteModal()
     fetchInitialData()
   } catch (error) {
@@ -445,9 +447,9 @@ const inviteUser = async () => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

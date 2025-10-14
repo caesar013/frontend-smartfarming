@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Automation Status & Logs</h1>
-        <p class="text-gray-500">Monitor and control your automated systems.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Status & Log Otomatisasi</h1>
+        <p class="text-gray-500">Pantau dan kontrol sistem otomatis Anda.</p>
       </div>
       <div class="text-right">
         <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -17,7 +17,7 @@
       <!-- Irrigation System -->
       <div class="bg-white p-6 rounded-xl shadow-md">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-bold text-gray-800">Irrigation</h2>
+          <h2 class="text-2xl font-bold text-gray-800">Irigasi</h2>
           <div class="flex items-center space-x-4">
             <span
               :class="[
@@ -25,7 +25,7 @@
                 irrigation.status.isActive ? 'text-green-600' : 'text-red-600',
               ]"
             >
-              {{ irrigation.status.isActive ? 'Active' : 'Inactive' }}
+              {{ irrigation.status.isActive ? 'Aktif' : 'Tidak Aktif' }}
             </span>
             <label class="relative inline-flex items-center cursor-pointer">
               <input
@@ -33,6 +33,7 @@
                 :checked="irrigation.status.isActive"
                 @change="toggleStatus('irrigation')"
                 class="sr-only peer"
+                data-system="irrigation"
               />
               <div
                 class="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"
@@ -41,10 +42,10 @@
           </div>
         </div>
         <p class="text-sm text-gray-500 mb-4">
-          Last updated: {{ formatTimestamp(irrigation.status.updatedAt) }}
+          Terakhir diperbarui: {{ formatTimestamp(irrigation.status.updatedAt) }}
         </p>
 
-        <!-- **NEW** Error Display for Irrigation -->
+        <!-- Error Display for Irrigation -->
         <div
           v-if="irrigation.errorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -53,15 +54,15 @@
           <span class="block sm:inline">{{ irrigation.errorMessage }}</span>
         </div>
 
-        <h3 class="font-semibold text-gray-700 mb-2">Logs</h3>
+        <h3 class="font-semibold text-gray-700 mb-2">Log</h3>
         <div class="overflow-y-auto h-64 border rounded-lg">
           <table class="min-w-full divide-y divide-gray-200">
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-if="irrigation.isLoading">
-                <td class="text-center py-4">Loading logs...</td>
+                <td class="text-center py-4">Memuat log...</td>
               </tr>
               <tr v-else-if="irrigation.logs.length === 0">
-                <td class="text-center py-4">No logs found.</td>
+                <td class="text-center py-4">Tidak ada log yang ditemukan.</td>
               </tr>
               <tr v-for="log in irrigation.logs" :key="log.id">
                 <td class="px-4 py-2 text-sm text-gray-800">{{ log.state }}</td>
@@ -77,7 +78,7 @@
       <!-- Nutrition System -->
       <div class="bg-white p-6 rounded-xl shadow-md">
         <div class="flex justify-between items-center mb-4">
-          <h2 class="text-2xl font-bold text-gray-800">Nutrition</h2>
+          <h2 class="text-2xl font-bold text-gray-800">Nutrisi</h2>
           <div class="flex items-center space-x-4">
             <span
               :class="[
@@ -85,7 +86,7 @@
                 nutrition.status.isActive ? 'text-green-600' : 'text-red-600',
               ]"
             >
-              {{ nutrition.status.isActive ? 'Active' : 'Inactive' }}
+              {{ nutrition.status.isActive ? 'Aktif' : 'Tidak Aktif' }}
             </span>
             <label class="relative inline-flex items-center cursor-pointer">
               <input
@@ -93,6 +94,7 @@
                 :checked="nutrition.status.isActive"
                 @change="toggleStatus('nutrition')"
                 class="sr-only peer"
+                data-system="nutrition"
               />
               <div
                 class="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-4 peer-focus:ring-blue-300 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"
@@ -101,10 +103,9 @@
           </div>
         </div>
         <p class="text-sm text-gray-500 mb-4">
-          Last updated: {{ formatTimestamp(nutrition.status.updatedAt) }}
+          Terakhir diperbarui: {{ formatTimestamp(nutrition.status.updatedAt) }}
         </p>
 
-        <!-- **NEW** Error Display for Nutrition -->
         <div
           v-if="nutrition.errorMessage"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -113,15 +114,15 @@
           <span class="block sm:inline">{{ nutrition.errorMessage }}</span>
         </div>
 
-        <h3 class="font-semibold text-gray-700 mb-2">Logs</h3>
+        <h3 class="font-semibold text-gray-700 mb-2">Log</h3>
         <div class="overflow-y-auto h-64 border rounded-lg">
           <table class="min-w-full divide-y divide-gray-200">
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-if="nutrition.isLoading">
-                <td class="text-center py-4">Loading logs...</td>
+                <td class="text-center py-4">Memuat log...</td>
               </tr>
               <tr v-else-if="nutrition.logs.length === 0">
-                <td class="text-center py-4">No logs found.</td>
+                <td class="text-center py-4">Tidak ada log yang ditemukan.</td>
               </tr>
               <tr v-for="log in nutrition.logs" :key="log.id">
                 <td class="px-4 py-2 text-sm text-gray-800">{{ log.state }}</td>
@@ -153,7 +154,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    throw new Error('Authentication error.')
+    throw new Error('Kesalahan autentikasi.')
   }
   const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
     ...options,
@@ -166,7 +167,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -186,7 +187,7 @@ const fetchDataForSystem = async (system) => {
     systemState.value.status = statusResult
     systemState.value.logs = logsResult.logs
   } catch (error) {
-    console.error(`Failed to fetch data for ${system}:`, error)
+    console.error(`Gagal mengambil data untuk ${system}:`, error)
     setSystemError(system, error)
   } finally {
     systemState.value.isLoading = false
@@ -210,7 +211,7 @@ const setSystemError = (system, error) => {
 const toggleStatus = async (system) => {
   const systemState = system === 'irrigation' ? irrigation : nutrition
   const newStatus = !systemState.value.status.isActive
-  systemState.value.errorMessage = '' // Clear previous errors
+  systemState.value.errorMessage = '' // Hapus error sebelumnya
 
   try {
     const result = await apiFetch(`/automation/${system}/status`, {
@@ -219,9 +220,9 @@ const toggleStatus = async (system) => {
     })
     systemState.value.status = result
   } catch (error) {
-    console.error(`Failed to toggle status for ${system}:`, error)
+    console.error(`Gagal mengubah status untuk ${system}:`, error)
     setSystemError(system, error)
-    // Revert the checkbox state on failure
+    // Kembalikan status checkbox jika gagal
     const checkbox = document.querySelector(`input[type="checkbox"][data-system="${system}"]`)
     if (checkbox) checkbox.checked = !newStatus
   }
@@ -231,7 +232,7 @@ const toggleStatus = async (system) => {
 const formatTimestamp = (timestamp) => {
   if (!timestamp) return 'N/A'
   const date = new Date(timestamp)
-  return date.toLocaleString('en-GB', {
+  return date.toLocaleString('id-ID', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -240,13 +241,13 @@ const formatTimestamp = (timestamp) => {
   })
 }
 
-// --- CLOCK ---
+// --- JAM ---
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Profile Management</h1>
-        <p class="text-gray-500">Update your profile information and manage your password.</p>
+        <h1 class="text-3xl font-bold text-gray-800">Manajemen Profil</h1>
+        <p class="text-gray-500">Perbarui informasi profil dan kelola kata sandi Anda.</p>
       </div>
       <div class="text-right">
         <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -13,13 +13,13 @@
     </div>
 
     <!-- Loading / Error States -->
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Loading profile...</div>
+    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat profil...</div>
     <div
       v-else-if="pageErrorMessage"
       class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
       role="alert"
     >
-      <p class="font-bold">Error</p>
+      <p class="font-bold">Kesalahan</p>
       <p>{{ pageErrorMessage }}</p>
     </div>
 
@@ -27,7 +27,7 @@
     <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <!-- Profile Information Card -->
       <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Profile Information</h2>
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Informasi Profil</h2>
         <div
           v-if="profileError"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -37,7 +37,9 @@
         </div>
         <form @submit.prevent="updateProfile">
           <div class="mb-4">
-            <label for="fullname" class="block text-sm font-medium text-gray-700">Full Name</label>
+            <label for="fullname" class="block text-sm font-medium text-gray-700"
+              >Nama Lengkap</label
+            >
             <input
               type="text"
               id="fullname"
@@ -46,7 +48,9 @@
             />
           </div>
           <div class="mb-4">
-            <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+            <label for="username" class="block text-sm font-medium text-gray-700"
+              >Nama Pengguna</label
+            >
             <input
               type="text"
               id="username"
@@ -69,7 +73,7 @@
               :disabled="isSavingProfile"
               class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
             >
-              {{ isSavingProfile ? 'Saving...' : 'Save Profile' }}
+              {{ isSavingProfile ? 'Menyimpan...' : 'Simpan Profil' }}
             </button>
           </div>
         </form>
@@ -77,7 +81,7 @@
 
       <!-- Change Password Card -->
       <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Change Password</h2>
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">Ubah Kata Sandi</h2>
         <div
           v-if="passwordError"
           class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
@@ -88,7 +92,7 @@
         <form @submit.prevent="changePassword">
           <div class="mb-4">
             <label for="currentPassword" class="block text-sm font-medium text-gray-700"
-              >Current Password</label
+              >Kata Sandi Saat Ini</label
             >
             <input
               type="password"
@@ -100,7 +104,7 @@
           </div>
           <div class="mb-4">
             <label for="newPassword" class="block text-sm font-medium text-gray-700"
-              >New Password</label
+              >Kata Sandi Baru</label
             >
             <input
               type="password"
@@ -112,7 +116,7 @@
           </div>
           <div class="mb-6">
             <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700"
-              >Confirm New Password</label
+              >Konfirmasi Kata Sandi Baru</label
             >
             <input
               type="password"
@@ -128,7 +132,7 @@
               :disabled="isSavingPassword"
               class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
             >
-              {{ isSavingPassword ? 'Saving...' : 'Change Password' }}
+              {{ isSavingPassword ? 'Menyimpan...' : 'Ubah Kata Sandi' }}
             </button>
           </div>
         </form>
@@ -162,7 +166,7 @@ let timeInterval
 const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('authToken')
   if (!token) {
-    pageErrorMessage.value = 'Authentication error.'
+    pageErrorMessage.value = 'Kesalahan autentikasi.'
     router.push('/login')
     return null
   }
@@ -177,7 +181,7 @@ const apiFetch = async (endpoint, options = {}) => {
   })
   if (!response.ok) {
     const errorData = await response.json()
-    const error = new Error(errorData.message || `API request failed: ${response.statusText}`)
+    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
     error.errors = errorData.errors
     throw error
   }
@@ -194,7 +198,7 @@ const fetchProfile = async () => {
     const username = meResult.data.username
 
     if (!username) {
-      throw new Error('Could not determine the current user.')
+      throw new Error('Tidak dapat menentukan pengguna saat ini.')
     }
 
     const profileResult = await apiFetch(`/api/profiles`)
@@ -202,7 +206,7 @@ const fetchProfile = async () => {
     profile.value = { ...profileResult.profile }
   } catch (error) {
     pageErrorMessage.value = error.message
-    console.error('Failed to fetch profile:', error)
+    console.error('Gagal mengambil data profil:', error)
   } finally {
     isLoading.value = false
   }
@@ -242,7 +246,7 @@ const updateProfile = async () => {
   if (profile.value.email !== originalProfile.value.email) payload.email = profile.value.email
 
   if (Object.keys(payload).length === 0) {
-    alert('No changes to save.')
+    alert('Tidak ada perubahan untuk disimpan.')
     isSavingProfile.value = false
     return
   }
@@ -254,7 +258,7 @@ const updateProfile = async () => {
     })
     originalProfile.value = { ...result.profile }
     profile.value = { ...result.profile }
-    alert('Profile updated successfully!')
+    alert('Profil berhasil diperbarui!')
   } catch (error) {
     setFormError(error, 'profile')
   } finally {
@@ -265,7 +269,7 @@ const updateProfile = async () => {
 // --- PASSWORD CHANGE ---
 const changePassword = async () => {
   if (passwordForm.value.newPassword !== passwordForm.value.confirmNewPassword) {
-    setFormError({ message: 'New passwords do not match.' }, 'password')
+    setFormError({ message: 'Kata sandi baru tidak cocok.' }, 'password')
     return
   }
   isSavingPassword.value = true
@@ -275,7 +279,7 @@ const changePassword = async () => {
       method: 'POST',
       body: JSON.stringify(passwordForm.value),
     })
-    alert('Password changed successfully!')
+    alert('Kata sandi berhasil diubah!')
     passwordForm.value = { currentPassword: '', newPassword: '', confirmNewPassword: '' }
   } catch (error) {
     setFormError(error, 'password')
@@ -288,9 +292,9 @@ const changePassword = async () => {
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
     ' WIB'
-  currentDate.value = now.toLocaleDateString('en-GB', {
+  currentDate.value = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
