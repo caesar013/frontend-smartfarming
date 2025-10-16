@@ -66,6 +66,29 @@
           </li>
           <li class="mb-2">
             <RouterLink
+              to="/app/price-trend"
+              class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
+              active-class="bg-white bg-opacity-20"
+            >
+              <svg
+                class="w-6 h-6 mr-3 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                ></path>
+              </svg>
+              <span class="whitespace-nowrap">Tren Harga</span>
+            </RouterLink>
+          </li>
+          <li class="mb-2">
+            <RouterLink
               to="/app/recommendations"
               class="flex items-center p-3 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors"
               active-class="bg-white bg-opacity-20"

@@ -37,6 +37,12 @@ const routes = [
         meta: { title: 'Dashboard - AgriNexus' },
       },
       {
+        path: 'price-trend',
+        name: 'price-trend',
+        component: () => import('../views/PriceTrendView.vue'),
+        meta: { title: 'Tren Harga - AgriNexus' }
+      },
+      {
         path: 'price-prediction',
         name: 'price-prediction',
         component: () => import('../views/PricePredictionView.vue'),
