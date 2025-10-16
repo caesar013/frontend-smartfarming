@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">Kelola Lokasi Bedengan</h1>
+        <h1 class="text-3xl font-bold text-gray-800">Manajemen Bedengan</h1>
         <p class="text-gray-500">Tambah, ubah, atau hapus data master untuk lokasi bedengan.</p>
       </div>
       <div class="flex items-center space-x-4">
@@ -11,7 +11,7 @@
           @click="openAddModal"
           class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
         >
-          Tambah Lokasi Baru
+          Tambah Bedengan Baru
         </button>
         <div class="text-right">
           <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
@@ -20,61 +20,53 @@
       </div>
     </div>
 
-    <!-- Data Table -->
+    <!-- Tabel Data -->
     <div class="bg-white rounded-xl shadow-md overflow-hidden">
       <table class="min-w-full">
         <thead class="bg-gray-50">
           <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Nama Bedengan
             </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Alamat
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Lokasi Utama
             </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               Deskripsi
             </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               Aksi
             </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-if="isLoading">
-            <td colspan="4" class="text-center py-10 text-gray-500">Memuat lokasi...</td>
+            <td colspan="4" class="text-center py-10 text-gray-500">Memuat data bedengan...</td>
           </tr>
           <tr v-else-if="errorMessage">
             <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
           </tr>
-          <tr v-else-if="locations.length === 0">
+          <tr v-else-if="beds.length === 0">
             <td colspan="4" class="text-center py-10 text-gray-500">
-              Tidak ada lokasi yang ditemukan.
+              Tidak ada bedengan yang ditemukan.
             </td>
           </tr>
-          <tr v-for="location in locations" :key="location.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ location.name }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ location.address }}</td>
+          <tr v-for="bed in beds" :key="bed.id">
+            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ bed.name }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600">{{ getLocationNameById(bed.locationId) }}</td>
             <td class="px-6 py-4 text-sm text-gray-600 max-w-sm truncate">
-              {{ location.description }}
+              {{ bed.description }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <a
                 href="#"
-                @click.prevent="openEditModal(location)"
+                @click.prevent="openEditModal(bed)"
                 class="text-indigo-600 hover:text-indigo-900"
                 >Ubah</a
               >
               <a
                 href="#"
-                @click.prevent="openDeleteModal(location)"
+                @click.prevent="openDeleteModal(bed)"
                 class="ml-4 text-red-600 hover:text-red-900"
                 >Hapus</a
               >
@@ -107,14 +99,14 @@
       </div>
     </div>
 
-    <!-- Add/Edit Modal -->
+    <!-- Modal Tambah/Ubah -->
     <div
       v-if="isModalOpen"
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
     >
       <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
         <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Lokasi Baru' : 'Ubah Lokasi' }}
+          {{ modalMode === 'add' ? 'Tambah Bedengan Baru' : 'Ubah Bedengan' }}
         </h2>
         <div
           v-if="modalErrorMessage"
@@ -123,25 +115,30 @@
         >
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
-        <form @submit.prevent="saveLocation">
+        <form @submit.prevent="saveBedLocation">
           <div class="mb-4">
-            <label for="name" class="block text-sm font-medium text-gray-700">Nama Lokasi *</label>
+            <label for="name" class="block text-sm font-medium text-gray-700">Nama Bedengan *</label>
             <input
               type="text"
               id="name"
-              v-model="currentLocation.name"
+              v-model="currentBed.name"
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
               required
             />
           </div>
-          <div class="mb-4">
-            <label for="address" class="block text-sm font-medium text-gray-700">Alamat</label>
-            <input
-              type="text"
-              id="address"
-              v-model="currentLocation.address"
+           <div class="mb-4">
+            <label for="locationId" class="block text-sm font-medium text-gray-700">Lokasi Utama *</label>
+            <select
+              id="locationId"
+              v-model="currentBed.locationId"
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            />
+              required
+            >
+              <option disabled value="">Pilih lokasi utama</option>
+              <option v-for="loc in mainLocations" :key="loc.id" :value="loc.id">
+                {{ loc.publicName }}
+              </option>
+            </select>
           </div>
           <div class="mb-6">
             <label for="description" class="block text-sm font-medium text-gray-700"
@@ -149,7 +146,7 @@
             >
             <textarea
               id="description"
-              v-model="currentLocation.description"
+              v-model="currentBed.description"
               rows="4"
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
             ></textarea>
@@ -174,7 +171,7 @@
       </div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
+    <!-- Modal Konfirmasi Hapus -->
     <div
       v-if="isDeleteModalOpen"
       class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
@@ -188,7 +185,7 @@
         >
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
-        <p>Apakah Anda yakin ingin menghapus lokasi "{{ locationToDelete?.name }}"?</p>
+        <p>Apakah Anda yakin ingin menghapus bedengan "{{ bedToDelete?.name }}"?</p>
         <div class="flex justify-end space-x-4 mt-6">
           <button
             @click="closeDeleteModal"
@@ -197,7 +194,7 @@
             Batal
           </button>
           <button
-            @click="deleteLocation"
+            @click="deleteBedLocation"
             class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             :disabled="isSaving"
           >
@@ -212,27 +209,18 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 
-// --- STATE MANAGEMENT ---
-const locations = ref([])
+const beds = ref([])
+const mainLocations = ref([])
 const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
 const modalErrorMessage = ref('')
-
-const pagination = ref({
-  currentPage: 1,
-  limit: 10,
-  lastPage: 1,
-})
-
-// Modal state
+const pagination = ref({ currentPage: 1, limit: 10, lastPage: 1 })
 const isModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const modalMode = ref('add')
-const currentLocation = ref({})
-const locationToDelete = ref(null)
-
-// Clock state
+const currentBed = ref({})
+const bedToDelete = ref(null)
 const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
@@ -264,19 +252,26 @@ const apiFetch = async (endpoint, options = {}) => {
 }
 
 // --- DATA FETCHING ---
-const fetchLocations = async () => {
+const fetchInitialData = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  const params = new URLSearchParams({
-    page: pagination.value.currentPage,
-    limit: pagination.value.limit,
-  })
-
   try {
-    const result = await apiFetch(`/bed-locations?${params.toString()}`)
-    locations.value = result.data
-    pagination.value.lastPage = result.lastPage
-    pagination.value.currentPage = result.page
+    const params = new URLSearchParams({
+      page: pagination.value.currentPage,
+      limit: pagination.value.limit,
+    })
+
+    const [bedsResult, locationsResult] = await Promise.all([
+        apiFetch(`/bed-locations?${params.toString()}`),
+        apiFetch('/locations') // Fetch all main locations for the dropdown
+    ]);
+
+    beds.value = bedsResult.data
+    pagination.value.lastPage = bedsResult.lastPage
+    pagination.value.currentPage = bedsResult.page
+
+    mainLocations.value = locationsResult.data
+
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -297,23 +292,19 @@ const setModalError = (error) => {
 }
 
 // --- CRUD OPERATIONS ---
-const saveLocation = async () => {
+const saveBedLocation = async () => {
   isSaving.value = true
   modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
-  const endpoint = isEditing ? `/bed-locations/${currentLocation.value.id}` : '/bed-locations'
+  const endpoint = isEditing ? `/bed-locations/${currentBed.value.id}` : '/bed-locations'
   const method = isEditing ? 'PUT' : 'POST'
 
-  const payload = {
-    name: currentLocation.value.name,
-    address: currentLocation.value.address,
-    description: currentLocation.value.description,
-  }
+  const payload = { ...currentBed.value }
 
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
-    fetchLocations()
+    fetchInitialData()
   } catch (error) {
     setModalError(error)
   } finally {
@@ -321,14 +312,14 @@ const saveLocation = async () => {
   }
 }
 
-const deleteLocation = async () => {
-  if (!locationToDelete.value) return
+const deleteBedLocation = async () => {
+  if (!bedToDelete.value) return
   isSaving.value = true
   modalErrorMessage.value = ''
   try {
-    await apiFetch(`/bed-locations/${locationToDelete.value.id}`, { method: 'DELETE' })
+    await apiFetch(`/bed-locations/${bedToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
-    fetchLocations()
+    fetchInitialData()
   } catch (error) {
     setModalError(error)
   } finally {
@@ -340,20 +331,20 @@ const deleteLocation = async () => {
 const openAddModal = () => {
   modalErrorMessage.value = ''
   modalMode.value = 'add'
-  currentLocation.value = { name: '', address: '', description: '' }
+  currentBed.value = { name: '', description: '', locationId: '' }
   isModalOpen.value = true
 }
 
-const openEditModal = (location) => {
+const openEditModal = (bed) => {
   modalErrorMessage.value = ''
   modalMode.value = 'edit'
-  currentLocation.value = { ...location }
+  currentBed.value = { ...bed }
   isModalOpen.value = true
 }
 
-const openDeleteModal = (location) => {
+const openDeleteModal = (bed) => {
   modalErrorMessage.value = ''
-  locationToDelete.value = location
+  bedToDelete.value = bed
   isDeleteModalOpen.value = true
 }
 
@@ -364,11 +355,15 @@ const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 const changePage = (page) => {
   if (page > 0 && page <= pagination.value.lastPage) {
     pagination.value.currentPage = page
-    fetchLocations()
+    fetchInitialData()
   }
 }
 
-// --- CLOCK ---
+const getLocationNameById = (id) => {
+    const loc = mainLocations.value.find(l => l.id === id);
+    return loc ? loc.publicName : 'Tidak Diketahui';
+}
+
 const updateDateTime = () => {
   const now = new Date()
   currentTime.value =
@@ -384,12 +379,11 @@ const updateDateTime = () => {
 
 // --- LIFECYCLE ---
 onMounted(() => {
-  fetchLocations()
+  fetchInitialData()
   updateDateTime()
   timeInterval = setInterval(updateDateTime, 1000)
 })
 
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onUnmounted(() => clearInterval(timeInterval))
 </script>
+

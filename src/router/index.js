@@ -7,19 +7,19 @@ const routes = [
     path: '/login',
     name: 'login',
     component: () => import('../views/LoginView.vue'),
-    meta: { title: 'Login - Agrilink Vocpro' },
+    meta: { title: 'Login - AgriNexus' },
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('../views/RegisterView.vue'),
-    meta: { title: 'Register - Agrilink Vocpro' },
+    meta: { title: 'Register - AgriNexus' },
   },
   {
     path: '/accept-invitation',
     name: 'accept-invitation',
     component: () => import('../views/AcceptInvitationView.vue'),
-    meta: { title: 'Accept Invitation - Agrilink Vocpro' },
+    meta: { title: 'Accept Invitation - AgriNexus' },
   },
 
   // --- AUTHENTICATED ROUTES ---
@@ -34,49 +34,49 @@ const routes = [
         path: 'dashboard', // Becomes /app/dashboard
         name: 'dashboard',
         component: () => import('../views/DashboardView.vue'),
-        meta: { title: 'Dashboard - Agrilink Vocpro' },
+        meta: { title: 'Dashboard - AgriNexus' },
       },
       {
         path: 'price-prediction',
         name: 'price-prediction',
         component: () => import('../views/PricePredictionView.vue'),
-        meta: { title: 'Prediksi Harga - Agrilink Vocpro' },
+        meta: { title: 'Prediksi Harga - AgriNexus' },
       },
       {
         path: 'recommendations',
         name: 'recommendations',
         component: () => import('../views/RecommendationView.vue'),
-        meta: { title: 'Rekomendasi - Agrilink Vocpro' },
+        meta: { title: 'Rekomendasi - AgriNexus' },
       },
       {
         path: 'control-history', // Becomes /app/control-history
         name: 'control-history',
         component: () => import('../views/ControlHistoryView.vue'),
-        meta: { title: 'Riwayat Kontrol - Agrilink Vocpro' },
+        meta: { title: 'Riwayat Kontrol - AgriNexus' },
       },
       {
         path: 'history', // Becomes /app/history
         name: 'history',
         component: () => import('../views/SensorHistoryView.vue'),
-        meta: { title: 'Data Historis - Agrilink Vocpro' },
+        meta: { title: 'Data Historis - AgriNexus' },
       },
       {
         path: 'batch', // Becomes /app/batch
         name: 'batch',
         component: () => import('../views/PlantingBatchView.vue'),
-        meta: { title: 'Kelola Batch - Agrilink Vocpro' },
+        meta: { title: 'Kelola Batch - AgriNexus' },
       },
       {
         path: 'automation',
         name: 'automation',
         component: () => import('../views/AutomationView.vue'),
-        meta: { title: 'Automation - Agrilink Vocpro' },
+        meta: { title: 'Automation - AgriNexus' },
       },
       {
         path: 'profile',
         name: 'profile',
         component: () => import('../views/ProfileView.vue'),
-        meta: { title: 'My Profile - Agrilink Vocpro' },
+        meta: { title: 'Profil - AgriNexus' },
       },
       // --- ADMIN ONLY ROUTES ---
       // These are nested so they also use AppLayout
@@ -84,65 +84,73 @@ const routes = [
         path: 'admin/plants',
         name: 'admin-plants',
         component: () => import('../views/admin/PlantView.vue'),
-        meta: { title: 'Manage Plants', requiresAdmin: true }, // Mark as admin-only
+        meta: { title: 'Kelola Tanaman - AgriNexus', requiresAdmin: true },
       },
       {
-        path: '/app/admin/fertilizers',
+        path: 'admin/fertilizers',
         name: 'admin-fertilizers',
-        component: () => import('@/views/admin/FertilizerView.vue'), // We will create this next
+        component: () => import('@/views/admin/FertilizerView.vue'),
+        meta: { title: 'Kelola Pupuk - AgriNexus', requiresAdmin: true },
       },
-      // {
-      //   path: '/app/admin/fertilizer-schedules',
-      //   name: 'admin-fertilizer-schedules',
-      //   component: () => import('@/views/admin/FertilizerScheduleView.vue'), // We'll create this later
-      // },
+      {
+        path: 'admin/fertilizer-schedules',
+        name: 'admin-fertilizer-schedules',
+        component: () => import('../views/admin/FertilizerScheduleView.vue'),
+        meta: { title: 'Jadwal Pemupukan - AgriNexus', requiresAdmin: true },
+      },
       {
         path: 'admin/locations',
         name: 'admin-locations',
+        component: () => import('../views/admin/LocationView.vue'),
+        meta: { title: 'Kelola Lokasi', requiresAdmin: true }
+      },
+      {
+        path: 'admin/bed-locations',
+        name: 'admin-bed-locations',
         component: () => import('../views/admin/BedLocationView.vue'),
-        meta: { title: 'Manage Locations', requiresAdmin: true },
+        meta: { title: 'Kelola Lokasi - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/actuator-types',
         name: 'admin-actuator-types',
         component: () => import('../views/admin/ActuatorTypeView.vue'),
-        meta: { title: 'Manage Actuator Types', requiresAdmin: true },
+        meta: { title: 'Kelola Tipe Aktuator - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/actuators',
         name: 'admin-actuators',
         component: () => import('../views/admin/ActuatorView.vue'),
-        meta: { title: 'Manage Actuators', requiresAdmin: true },
+        meta: { title: 'Kelola Aktuator - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'health-check',
         name: 'health-check',
         component: () => import('../views/admin/DeviceHealthView.vue'),
-        meta: { title: 'Device Health Check - Agrilink Vocpro' },
+        meta: { title: 'Pemeriksaan Kesehatan Perangkat - AgriNexus' },
       },
       {
         path: 'admin/users',
         name: 'admin-users',
         component: () => import('../views/admin/UserView.vue'),
-        meta: { title: 'Manage Users', requiresAdmin: true },
+        meta: { title: 'Kelola Pengguna - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/growth-parameters',
         name: 'admin-growth-parameters',
         component: () => import('../views/admin/PlantGrowthParameterView.vue'),
-        meta: { title: 'Growth Parameters', requiresAdmin: true },
+        meta: { title: 'Parameter Pertumbuhan - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/sensor-types',
         name: 'admin-sensor-types',
         component: () => import('../views/admin/SensorTypeView.vue'),
-        meta: { title: 'Manage Sensor Types', requiresAdmin: true },
+        meta: { title: 'Kelola Tipe Sensor - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/sensors',
         name: 'admin-sensors',
         component: () => import('../views/admin/SensorView.vue'),
-        meta: { title: 'Manage Sensors', requiresAdmin: true },
+        meta: { title: 'Kelola Sensor - AgriNexus', requiresAdmin: true },
       },
     ],
   },
