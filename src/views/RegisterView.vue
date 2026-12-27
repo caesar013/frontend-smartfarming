@@ -61,6 +61,7 @@
           <div class="mb-4 relative">
             <input
               :type="showPassword ? 'text' : 'password'"
+              minlength="8"
               id="password"
               v-model="password"
               placeholder="Kata Sandi"
@@ -180,6 +181,7 @@
 <script setup>
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { request } from '@/lib/api'
 
 // Reactive variables for registration form
 const username = ref('')
@@ -218,12 +220,8 @@ const handleRegister = async () => {
   }
 
   try {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/register`, {
+    await request('/auth/register', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
       body: JSON.stringify({
         username: username.value,
         fullname: fullname.value,
@@ -233,15 +231,7 @@ const handleRegister = async () => {
       }),
     })
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      const error = new Error(data.message || 'Terjadi kesalahan saat registrasi.')
-      error.errors = data.errors
-      throw error
-    }
-
-    alert('Pendaftaran berhasil! Silakan periksa email Anda untuk verifikasi akun.')
+    alert('Pendaftaran berhasil! Silakan masuk.')
     router.push('/login')
   } catch (error) {
     setFormError(error)

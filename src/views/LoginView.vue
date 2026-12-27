@@ -94,7 +94,7 @@
               </svg>
             </button>
           </div>
-          <div class="mb-8">
+          <div class="mb-8 flex justify-between items-center">
             <label class="inline-flex items-center">
               <input
                 type="checkbox"
@@ -103,6 +103,12 @@
               />
               <span class="ml-2 text-gray-700">Ingat Saya</span>
             </label>
+            <RouterLink
+              to="/forgot-password"
+              class="text-sm font-bold text-gray-500 hover:text-brand-primary"
+            >
+              Lupa kata sandi?
+            </RouterLink>
           </div>
           <div class="flex flex-col items-center">
             <button
@@ -113,6 +119,12 @@
               <span v-if="isLoading">Masuk...</span>
               <span v-else>MASUK</span>
             </button>
+            <a
+              :href="`${API_URL}/auth/google/redirect`"
+              class="mt-3 py-3 px-6 w-full text-center font-bold text-gray-700 border-2 border-gray-200 rounded-lg hover:bg-gray-50"
+            >
+              Masuk dengan Google
+            </a>
             <RouterLink
               to="/register"
               class="inline-block align-baseline font-bold text-sm text-gray-500 hover:text-brand-primary mt-4"
@@ -135,6 +147,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
+import { API_URL, request } from '@/lib/api'
 
 const email = ref('')
 const password = ref('')
@@ -158,23 +171,13 @@ const handleLogin = async () => {
 
   try {
     const credentials = btoa(`${email.value}:${password.value}`)
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
+    const res = await request('/auth/login', {
       method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        Authorization: `Basic ${credentials}`,
-      },
+      headers: { Authorization: `Basic ${credentials}` },
       body: JSON.stringify({
         remember_me: rememberMe.value,
       }),
     })
-
-    const res = await response.json()
-
-    if (!response.ok) {
-      throw new Error(res.message || 'Terjadi kesalahan saat login.')
-    }
 
     localStorage.setItem('authToken', res.data.token)
     router.push('/app/dashboard')

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
+import { userRole } from '@/lib/session'
 
 const routes = [
   // --- PUBLIC ROUTES ---
@@ -20,6 +21,25 @@ const routes = [
     name: 'accept-invitation',
     component: () => import('../views/AcceptInvitationView.vue'),
     meta: { title: 'Accept Invitation - AgriNexus' },
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('../views/ForgotPasswordView.vue'),
+    meta: { title: 'Lupa Kata Sandi - AgriNexus' },
+  },
+  // The backend sends people to these two paths, so keep them the same there
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('../views/ResetPasswordView.vue'),
+    meta: { title: 'Kata Sandi Baru - AgriNexus' },
+  },
+  {
+    path: '/google-redirect',
+    name: 'google-redirect',
+    component: () => import('../views/GoogleRedirectView.vue'),
+    meta: { title: 'Masuk dengan Google - AgriNexus' },
   },
 
   // --- AUTHENTICATED ROUTES ---
@@ -132,7 +152,7 @@ const routes = [
         path: 'health-check',
         name: 'health-check',
         component: () => import('../views/admin/DeviceHealthView.vue'),
-        meta: { title: 'Pemeriksaan Kesehatan Perangkat - AgriNexus' },
+        meta: { title: 'Pemeriksaan Kesehatan Perangkat - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/users',
@@ -167,6 +187,10 @@ const routes = [
     path: '/',
     redirect: '/app',
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/app',
+  },
 ]
 
 const router = createRouter({
@@ -177,7 +201,6 @@ const router = createRouter({
 // Navigation Guard
 router.beforeEach((to, from, next) => {
   const loggedIn = localStorage.getItem('authToken')
-  const userRole = localStorage.getItem('userRole') // Default to 'user' if not set
 
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
   const requiresAdmin = to.matched.some((record) => record.meta.requiresAdmin)
@@ -187,7 +210,7 @@ router.beforeEach((to, from, next) => {
     next({ name: 'login' })
   }
   // If route is login/register and user IS logged in, redirect to dashboard
-  else if (requiresAdmin && userRole !== 'Admin') {
+  else if (requiresAdmin && userRole.value !== 'Admin') {
     alert('You are not authorized to access this page.')
     next({ name: 'dashboard' })
   }
