@@ -67,6 +67,26 @@
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
             />
           </div>
+          <div v-if="emailChanged" class="mb-6">
+            <label for="emailPassword" class="block text-sm font-medium text-gray-700"
+              >Kata Sandi Saat Ini</label
+            >
+            <input
+              type="password"
+              id="emailPassword"
+              v-model="emailPassword"
+              autocomplete="current-password"
+              aria-describedby="emailPasswordHint"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              required
+            />
+            <p id="emailPasswordHint" class="mt-1 text-sm text-gray-500">
+              Diperlukan untuk mengganti email. Belum punya kata sandi?
+              <RouterLink to="/forgot-password" class="font-bold hover:text-brand-primary"
+                >Buat di sini</RouterLink
+              >.
+            </p>
+          </div>
           <div class="flex justify-end">
             <button
               type="submit"
@@ -143,7 +163,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import { request } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
@@ -155,6 +176,8 @@ const profileError = ref('')
 const passwordError = ref('')
 const originalProfile = ref({})
 const profile = ref({ fullname: '', username: '', email: '' })
+const emailPassword = ref('')
+const emailChanged = computed(() => profile.value.email !== originalProfile.value.email)
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmNewPassword: '' })
 
 // Clock state
@@ -216,7 +239,10 @@ const updateProfile = async () => {
     payload.fullname = profile.value.fullname
   if (profile.value.username !== originalProfile.value.username)
     payload.username = profile.value.username
-  if (profile.value.email !== originalProfile.value.email) payload.email = profile.value.email
+  if (emailChanged.value) {
+    payload.email = profile.value.email
+    payload.currentPassword = emailPassword.value
+  }
 
   if (Object.keys(payload).length === 0) {
     alert('Tidak ada perubahan untuk disimpan.')
@@ -231,6 +257,7 @@ const updateProfile = async () => {
     })
     originalProfile.value = { ...result.profile }
     profile.value = { ...result.profile }
+    emailPassword.value = ''
     alert('Profil berhasil diperbarui!')
   } catch (error) {
     setFormError(error, 'profile')
