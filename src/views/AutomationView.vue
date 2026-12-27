@@ -25,12 +25,13 @@
                 irrigation.status.isActive ? 'text-green-600' : 'text-red-600',
               ]"
             >
-              {{ irrigation.status.isActive ? 'Aktif' : 'Tidak Aktif' }}
+              {{ statusText(irrigation.status) }}
             </span>
-            <label class="relative inline-flex items-center cursor-pointer">
+            <label v-if="isAdmin" class="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
                 :checked="irrigation.status.isActive"
+                :disabled="irrigation.status.isActive === undefined"
                 @change="toggleStatus('irrigation')"
                 class="sr-only peer"
                 data-system="irrigation"
@@ -72,6 +73,13 @@
               </tr>
             </tbody>
           </table>
+          <button
+            v-if="irrigation.logs.length < irrigation.total"
+            @click="loadMoreLogs('irrigation')"
+            class="w-full py-2 text-sm font-semibold text-brand-primary hover:bg-gray-50"
+          >
+            Muat lebih banyak
+          </button>
         </div>
       </div>
 
@@ -86,12 +94,13 @@
                 nutrition.status.isActive ? 'text-green-600' : 'text-red-600',
               ]"
             >
-              {{ nutrition.status.isActive ? 'Aktif' : 'Tidak Aktif' }}
+              {{ statusText(nutrition.status) }}
             </span>
-            <label class="relative inline-flex items-center cursor-pointer">
+            <label v-if="isAdmin" class="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
                 :checked="nutrition.status.isActive"
+                :disabled="nutrition.status.isActive === undefined"
                 @change="toggleStatus('nutrition')"
                 class="sr-only peer"
                 data-system="nutrition"
@@ -132,6 +141,13 @@
               </tr>
             </tbody>
           </table>
+          <button
+            v-if="nutrition.logs.length < nutrition.total"
+            @click="loadMoreLogs('nutrition')"
+            class="w-full py-2 text-sm font-semibold text-brand-primary hover:bg-gray-50"
+          >
+            Muat lebih banyak
+          </button>
         </div>
       </div>
     </div>
@@ -140,52 +156,58 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { apiFetch } from '@/lib/api'
+import { isAdmin } from '@/lib/session'
 
 // --- STATE MANAGEMENT ---
-const irrigation = ref({ status: {}, logs: [], isLoading: true, errorMessage: '' })
-const nutrition = ref({ status: {}, logs: [], isLoading: true, errorMessage: '' })
+const LOGS_STEP = 50
+const newSystem = () => ({
+  status: {},
+  logs: [],
+  total: 0,
+  limit: LOGS_STEP,
+  isLoading: true,
+  errorMessage: '',
+})
+const irrigation = ref(newSystem())
+const nutrition = ref(newSystem())
 
 // Clock state
 const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
 
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    throw new Error('Kesalahan autentikasi.')
+// --- DATA FETCHING ---
+const fetchLogs = async (system) => {
+  const systemState = system === 'irrigation' ? irrigation : nutrition
+  try {
+    const result = await apiFetch(`/automation/${system}/logs?limit=${systemState.value.limit}`)
+    systemState.value.logs = result.logs
+    systemState.value.total = result.meta.total
+  } catch (error) {
+    // The backend answers 404 when there are no logs yet
+    if (error.status !== 404) throw error
   }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  return response.json()
 }
 
-// --- DATA FETCHING ---
+const loadMoreLogs = async (system) => {
+  const systemState = system === 'irrigation' ? irrigation : nutrition
+  // A longer first page instead of page 2: new logs would shift the pages
+  systemState.value.limit += LOGS_STEP
+  try {
+    await fetchLogs(system)
+  } catch (error) {
+    setSystemError(system, error)
+  }
+}
+
 const fetchDataForSystem = async (system) => {
   const systemState = system === 'irrigation' ? irrigation : nutrition
   systemState.value.isLoading = true
   systemState.value.errorMessage = ''
   try {
-    const [statusResult, logsResult] = await Promise.all([
-      apiFetch(`/automation/${system}/status`),
-      apiFetch(`/automation/${system}/logs`),
-    ])
-    systemState.value.status = statusResult
-    systemState.value.logs = logsResult.logs
+    systemState.value.status = await apiFetch(`/automation/${system}/status`)
+    await fetchLogs(system)
   } catch (error) {
     console.error(`Gagal mengambil data untuk ${system}:`, error)
     setSystemError(system, error)
@@ -218,7 +240,7 @@ const toggleStatus = async (system) => {
       method: 'PATCH',
       body: JSON.stringify({ isActive: newStatus }),
     })
-    systemState.value.status = result
+    systemState.value.status = { isActive: result.data.is_active, updatedAt: new Date() }
   } catch (error) {
     console.error(`Gagal mengubah status untuk ${system}:`, error)
     setSystemError(system, error)
@@ -229,6 +251,11 @@ const toggleStatus = async (system) => {
 }
 
 // --- HELPERS ---
+const statusText = ({ isActive }) => {
+  if (isActive === undefined) return 'Tidak Diketahui'
+  return isActive ? 'Aktif' : 'Tidak Aktif'
+}
+
 const formatTimestamp = (timestamp) => {
   if (!timestamp) return 'N/A'
   const date = new Date(timestamp)
