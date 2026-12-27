@@ -302,6 +302,7 @@ import {
   Filler,
 } from 'chart.js'
 import flatPickr from 'vue-flatpickr-component'
+import { apiFetch } from '@/lib/api'
 import 'flatpickr/dist/flatpickr.css'
 
 ChartJS.register(
@@ -314,6 +315,8 @@ ChartJS.register(
   LinearScale,
   Filler,
 )
+
+const MAX_RANGE_DAYS = { HOURLY: 31, DAILY: 366 } // same limits as the backend
 
 // --- Component State ---
 const isLoading = ref(true)
@@ -341,30 +344,6 @@ const flatpickrConfig = {
   dateFormat: 'Y-m-d',
 }
 
-// --- API Fetching ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    throw new Error('Kesalahan autentikasi.')
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  return response.json()
-}
-
 const setPageError = (error) => {
   if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
     errorMessage.value = error.errors.map((e) => e.message).join('; ')
@@ -376,9 +355,24 @@ const setPageError = (error) => {
   }, 5000)
 }
 
+const clearData = () => {
+  dhtData.value = []
+  npk1Data.value = []
+  npk2Data.value = []
+}
+
 const fetchData = async () => {
-  isLoading.value = true
   errorMessage.value = ''
+
+  const { start, end, time_range } = filters.value.range
+  const maxDays = MAX_RANGE_DAYS[time_range]
+  if (start && end && (new Date(end) - new Date(start)) / 86400000 >= maxDays) {
+    clearData()
+    setPageError(new Error(`Rentang tanggal terlalu panjang, maksimal ${maxDays} hari.`))
+    return
+  }
+
+  isLoading.value = true
 
   const params = new URLSearchParams()
   filters.value.sensor.forEach((s) => params.append('sensor[]', s))
@@ -395,6 +389,7 @@ const fetchData = async () => {
     npk1Data.value = result.data?.npk1 || []
     npk2Data.value = result.data?.npk2 || []
   } catch (error) {
+    clearData() // otherwise the old chart stays under the new filter
     setPageError(error)
     console.error('Gagal mengambil riwayat sensor:', error)
   } finally {
