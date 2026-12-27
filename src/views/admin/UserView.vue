@@ -260,6 +260,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import defaultAvatar from '@/assets/profile.png'
+import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
 const users = ref([])
@@ -283,32 +284,6 @@ const inviteForm = ref({ fullname: '', username: '', email: '' })
 const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
-
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    errorMessage.value = 'Kesalahan autentikasi.'
-    return null
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  if (response.status === 204) return null
-  return response.json()
-}
 
 // --- DATA FETCHING ---
 const fetchInitialData = async () => {
@@ -362,7 +337,7 @@ const closeModal = () => {
 const saveChanges = async () => {
   isSaving.value = true
   modalErrorMessage.value = ''
-  const updatePromises = []
+  const updates = []
 
   const profilePayload = {}
   if (currentUser.value.fullname !== originalUser.value.fullname)
@@ -375,31 +350,27 @@ const saveChanges = async () => {
     profilePayload.urole_id = currentUser.value.urole_id
 
   if (Object.keys(profilePayload).length > 0) {
-    updatePromises.push(
-      apiFetch(`/admin/users/${originalUser.value.username}`, {
-        method: 'PATCH',
-        body: JSON.stringify(profilePayload),
-      }),
-    )
+    updates.push(['', profilePayload])
   }
 
+  // First, because the profile update can change the username in the URL
   if (currentUser.value.is_ban !== originalUser.value.is_ban) {
-    updatePromises.push(
-      apiFetch(`/admin/users/${originalUser.value.username}/ban`, {
-        method: 'PATCH',
-        body: JSON.stringify({ is_ban: currentUser.value.is_ban }),
-      }),
-    )
+    updates.unshift(['/ban', { is_ban: currentUser.value.is_ban }])
   }
 
-  if (updatePromises.length === 0) {
+  if (updates.length === 0) {
     alert('Tidak ada perubahan untuk disimpan.')
     isSaving.value = false
     return
   }
 
   try {
-    await Promise.all(updatePromises)
+    for (const [path, payload] of updates) {
+      await apiFetch(`/admin/users/${originalUser.value.username}${path}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      })
+    }
     alert('Pengguna berhasil diperbarui!')
     closeModal()
     fetchInitialData()
