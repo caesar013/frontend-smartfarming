@@ -585,36 +585,19 @@
 
 <script setup>
 // No changes needed for the script section
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import defaultAvatar from '@/assets/profile.png'
+import { API_URL, request } from '@/lib/api'
+import { clearSession, userRole } from '@/lib/session'
 
 const router = useRouter()
 const user = ref(null)
-const userRole = ref(localStorage.getItem('userRole'))
 const ws = ref(null)
 
 const fetchUser = async () => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    logout()
-    return
-  }
   try {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-
-    if (response.status === 401) {
-      console.error('Kesalahan autentikasi: Token tidak valid atau kedaluwarsa.')
-      logout()
-      return
-    }
-    if (!response.ok) {
-      throw new Error('Gagal mengambil data pengguna.')
-    }
-
-    const result = await response.json()
+    const result = await request('/auth/me')
     user.value = result.data
     userRole.value = result.data.role.name
     localStorage.setItem('userRole', result.data.role.name)
@@ -628,7 +611,7 @@ const logout = async () => {
   const token = localStorage.getItem('authToken')
   if (token) {
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/auth/logout`, {
+      await fetch(`${API_URL}/auth/logout`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -636,21 +619,10 @@ const logout = async () => {
       console.error('Panggilan API logout gagal, sesi akan dihapus secara lokal.', error)
     }
   }
-  localStorage.removeItem('authToken')
-  localStorage.removeItem('userRole')
-  localStorage.removeItem('userId')
+  clearSession()
   user.value = null
-  userRole.value = null
   router.push('/login')
 }
-
-watch(userRole, (newRole) => {
-  if (newRole) {
-    localStorage.setItem('userRole', newRole)
-  } else {
-    localStorage.removeItem('userRole')
-  }
-})
 
 onMounted(() => {
   fetchUser()

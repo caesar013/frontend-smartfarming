@@ -218,6 +218,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
 const sensorTypes = ref([])
@@ -243,32 +244,6 @@ const sensorTypeToDelete = ref(null)
 const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
-
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    errorMessage.value = 'Kesalahan autentikasi.'
-    return null
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  if (response.status === 204) return null
-  return response.json()
-}
 
 // --- DATA FETCHING ---
 const fetchSensorTypes = async () => {

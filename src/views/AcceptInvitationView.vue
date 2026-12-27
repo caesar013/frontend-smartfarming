@@ -39,6 +39,7 @@
             >
             <input
               :type="showPassword ? 'text' : 'password'"
+              minlength="8"
               id="password"
               v-model="passwordForm.password"
               placeholder="Masukkan kata sandi baru Anda"
@@ -154,6 +155,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
+import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
 const route = useRoute()
@@ -170,25 +172,6 @@ const passwordForm = ref({
 })
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  return response.json()
-}
 
 // --- ERROR HANDLING ---
 const setFormError = (error) => {

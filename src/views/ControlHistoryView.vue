@@ -160,6 +160,7 @@
 import { ref, onMounted, watch, onUnmounted } from 'vue'
 // --- BARU --- Impor flatpickr
 import flatPickr from 'vue-flatpickr-component'
+import { apiFetch } from '@/lib/api'
 import 'flatpickr/dist/flatpickr.css'
 
 const logs = ref([])
@@ -193,30 +194,6 @@ const pagination = ref({
   from: 0,
   to: 0,
 })
-
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    throw new Error('Kesalahan autentikasi.')
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  return response.json()
-}
 
 // --- ERROR HANDLING ---
 const setPageError = (error) => {

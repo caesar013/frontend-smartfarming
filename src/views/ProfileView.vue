@@ -109,6 +109,7 @@
             <input
               type="password"
               id="newPassword"
+              minlength="8"
               v-model="passwordForm.newPassword"
               class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
               required
@@ -143,10 +144,9 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { request } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
-const router = useRouter()
 const isLoading = ref(true)
 const isSavingProfile = ref(false)
 const isSavingPassword = ref(false)
@@ -162,46 +162,19 @@ const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
 
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    pageErrorMessage.value = 'Kesalahan autentikasi.'
-    router.push('/login')
-    return null
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  if (response.status === 204) return null
-  return response.json()
-}
-
 // --- DATA FETCHING ---
 const fetchProfile = async () => {
   isLoading.value = true
   pageErrorMessage.value = ''
   try {
-    const meResult = await apiFetch('/auth/me')
+    const meResult = await request('/auth/me')
     const username = meResult.data.username
 
     if (!username) {
       throw new Error('Tidak dapat menentukan pengguna saat ini.')
     }
 
-    const profileResult = await apiFetch(`/api/profiles`)
+    const profileResult = await request(`/api/profiles`)
     originalProfile.value = { ...profileResult.profile }
     profile.value = { ...profileResult.profile }
   } catch (error) {
@@ -252,7 +225,7 @@ const updateProfile = async () => {
   }
 
   try {
-    const result = await apiFetch(`/api/profiles`, {
+    const result = await request(`/api/profiles`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     })
@@ -275,7 +248,7 @@ const changePassword = async () => {
   isSavingPassword.value = true
   passwordError.value = ''
   try {
-    await apiFetch('/api/profiles/change-password', {
+    await request('/api/profiles/change-password', {
       method: 'POST',
       body: JSON.stringify(passwordForm.value),
     })
