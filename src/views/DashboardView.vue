@@ -59,6 +59,16 @@
 
     <!-- Data Display Section -->
     <div v-if="sensorData" class="space-y-8">
+      <p class="text-sm text-gray-500">
+        Terakhir dibaca:
+        {{ readAt ? readAt.toLocaleString('id-ID', readAtFormat) : 'belum ada data' }}
+        <span
+          v-if="isStale"
+          class="ml-2 px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800"
+        >
+          Data lama, periksa sensor
+        </span>
+      </p>
       <!-- Sensor Data Cards -->
       <div>
         <!-- DHT Data View -->
@@ -159,6 +169,11 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { apiFetch } from '@/lib/api'
+
+const SENSOR_REFRESH_MS = 60 * 1000
+const STALE_AFTER_MS = 60 * 60 * 1000 // automation ignores readings older than this too
+const readAtFormat = { dateStyle: 'medium', timeStyle: 'short' }
 
 const sensorData = ref(null)
 const recommendations = ref([])
@@ -167,7 +182,9 @@ const errorMessage = ref('')
 const currentTime = ref('')
 const currentDate = ref('')
 const activeFilter = ref('DHT')
+const now = ref(new Date())
 let timeInterval
+let refreshInterval
 
 // --- COMPUTED PROPERTIES ---
 const greeting = computed(() => {
@@ -189,29 +206,21 @@ const selectedNpkData = computed(() => {
   return null
 })
 
+const readAt = computed(() => {
+  const reading = activeFilter.value === 'DHT' ? sensorData.value?.dht : selectedNpkData.value
+  return reading?.timestamp ? new Date(reading.timestamp) : null
+})
+
+const isStale = computed(() => readAt.value && now.value - readAt.value > STALE_AFTER_MS)
+
 const todaysRecommendations = computed(() => {
-  const today = new Date().toISOString().slice(0, 10) // Get today's date in YYYY-MM-DD format
+  const today = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in local time
   return recommendations.value.filter((rec) => rec.Tanggal === today)
 })
 
 // --- API FETCHING ---
 const fetchSensorData = async () => {
-  const token = localStorage.getItem('authToken')
-  if (!token) throw new Error('Kesalahan autentikasi. Silakan masuk kembali.')
-
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/sensor-readings/latest`, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-  })
-
-  const result = await response.json()
-  if (!response.ok) {
-    throw new Error(result.message || 'Gagal mengambil data sensor.')
-  }
-  sensorData.value = result.data
+  sensorData.value = (await apiFetch('/sensor-readings/latest')).data
 }
 
 const fetchRecommendations = async () => {
@@ -247,11 +256,14 @@ const getClusterClass = (cluster) => {
 
 // --- CLOCK ---
 const updateDateTime = () => {
-  const now = new Date()
+  now.value = new Date()
   currentTime.value =
-    now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
+    now.value.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }) + ' WIB'
+  currentDate.value = now.value.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -261,6 +273,11 @@ const updateDateTime = () => {
 
 // --- LIFECYCLE HOOKS ---
 onMounted(async () => {
+  updateDateTime()
+  timeInterval = setInterval(updateDateTime, 1000)
+  // A failed refresh keeps the old values, their reading time shows the age
+  refreshInterval = setInterval(() => fetchSensorData().catch(console.error), SENSOR_REFRESH_MS)
+
   isLoading.value = true
   errorMessage.value = ''
 
@@ -276,12 +293,10 @@ onMounted(async () => {
   } finally {
     isLoading.value = false
   }
-
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
 })
 
 onUnmounted(() => {
   clearInterval(timeInterval)
+  clearInterval(refreshInterval)
 })
 </script>
