@@ -30,7 +30,7 @@
         </select>
       </div>
       <button
-        v-if="filters.plantId"
+        v-if="isAdmin && filters.plantId"
         @click="openAddModal"
         class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
       >
@@ -64,6 +64,7 @@
               Fase & Tugas Saat Ini
             </th>
             <th
+              v-if="isAdmin"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
             >
               Aksi
@@ -89,7 +90,7 @@
               v-if="!filters.plantId"
               class="px-6 py-4 whitespace-nowrap font-medium text-gray-900"
             >
-              {{ batch.plant.name }}
+              {{ batch.plant.name ?? 'Tanaman dihapus' }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap">{{ formatDate(batch.plantingDate) }}</td>
             <td class="px-6 py-4">
@@ -128,7 +129,8 @@
                     :key="task.id"
                     class="px-2 py-1 text-xs font-semibold text-gray-700 bg-gray-200 rounded-full"
                   >
-                    ✅ {{ task.fertilizer.name }}: {{ task.amount }} {{ task.unit }}
+                    ✅ {{ task.fertilizer?.name ?? 'Pupuk dihapus' }}: {{ task.amount }}
+                    {{ task.unit }}
                   </span>
                 </div>
 
@@ -137,7 +139,7 @@
                 </div>
               </div>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+            <td v-if="isAdmin" class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <a
                 href="#"
                 @click.prevent="openEditModal(batch)"
@@ -155,6 +157,29 @@
         </tbody>
       </table>
     </div>
+    <!-- Pagination Controls -->
+    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
+      <span class="text-sm text-gray-700">
+        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
+      </span>
+      <div>
+        <button
+          @click="changePage(pagination.currentPage - 1)"
+          :disabled="pagination.currentPage <= 1"
+          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+        >
+          Sebelumnya
+        </button>
+        <button
+          @click="changePage(pagination.currentPage + 1)"
+          :disabled="pagination.currentPage >= pagination.lastPage"
+          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+        >
+          Berikutnya
+        </button>
+      </div>
+    </div>
+
 
     <!-- Add/Edit Modal -->
     <div
@@ -274,7 +299,9 @@
           <span class="block sm:inline">{{ modalErrorMessage }}</span>
         </div>
         <p>
-          Apakah Anda yakin ingin menghapus batch untuk "{{ batchToDelete?.plant.name }}" yang
+          Apakah Anda yakin ingin menghapus batch untuk "{{
+            batchToDelete?.plant.name ?? 'Tanaman dihapus'
+          }}" yang
           ditanam pada {{ formatDate(batchToDelete?.plantingDate) }}?
         </p>
         <div class="flex justify-end space-x-4 mt-6">
@@ -299,6 +326,8 @@
 
 <script setup>
 import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
+import { apiFetch } from '@/lib/api'
+import { isAdmin } from '@/lib/session'
 
 // --- STATE MANAGEMENT ---
 const batches = ref([])
@@ -309,7 +338,7 @@ const isSaving = ref(false)
 const errorMessage = ref('')
 const modalErrorMessage = ref('')
 const filters = ref({ plantId: '' })
-const pagination = ref({ currentPage: 1, limit: 10 })
+const pagination = ref({ currentPage: 1, limit: 10, lastPage: 1 })
 const locationToAdd = ref(null)
 
 // Modal state
@@ -324,32 +353,6 @@ const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
 
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    errorMessage.value = 'Kesalahan autentikasi.'
-    return null
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    const errorData = await response.json()
-    const error = new Error(errorData.message || `Permintaan API gagal: ${response.statusText}`)
-    error.errors = errorData.errors
-    throw error
-  }
-  if (response.status === 204) return null
-  return response.json()
-}
-
 // --- DATA FETCHING ---
 const fetchBatches = async () => {
   isLoading.value = true
@@ -363,10 +366,22 @@ const fetchBatches = async () => {
   try {
     const result = await apiFetch(`/planting-batches?${params.toString()}`)
     batches.value = result.data
+    pagination.value.lastPage = result.meta.last_page
+    // The last row of the last page was deleted
+    if (pagination.value.currentPage > pagination.value.lastPage) {
+      changePage(pagination.value.lastPage)
+    }
   } catch (error) {
     errorMessage.value = error.message
   } finally {
     isLoading.value = false
+  }
+}
+
+const changePage = (page) => {
+  if (page > 0 && page <= pagination.value.lastPage) {
+    pagination.value.currentPage = page
+    fetchBatches()
   }
 }
 
@@ -450,21 +465,23 @@ const openAddModal = () => {
   modalMode.value = 'add'
   currentBatch.value = {
     plantId: filters.value.plantId || '',
-    plantingDate: new Date().toISOString().split('T')[0],
+    plantingDate: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD in local time
     locationIds: [],
     harvestDate: null,
   }
   isModalOpen.value = true
 }
 
-const openEditModal = (batch) => {
+const openEditModal = async (batch) => {
   modalErrorMessage.value = ''
   modalMode.value = 'edit'
 
-  const originalBatch = batches.value.find((b) => b.id === batch.id)
-
-  if (!originalBatch) {
-    setModalError({ message: 'Tidak dapat menemukan data batch untuk diubah.' })
+  // The list has no plant or location ids, so load the full batch
+  let originalBatch
+  try {
+    originalBatch = (await apiFetch(`/planting-batches/${batch.id}?embed=locations`)).data
+  } catch (error) {
+    alert(error.message)
     return
   }
 
@@ -495,7 +512,7 @@ const selectedPlantName = computed(() => {
   return selected ? selected.name : 'Semua Tanaman'
 })
 
-const tableColspan = computed(() => (filters.value.plantId ? 4 : 5))
+const tableColspan = computed(() => 3 + !filters.value.plantId + isAdmin.value)
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'
@@ -546,7 +563,14 @@ onMounted(() => {
 
 onUnmounted(() => clearInterval(timeInterval))
 
-watch(filters, fetchBatches, { deep: true })
+watch(
+  filters,
+  () => {
+    pagination.value.currentPage = 1
+    fetchBatches()
+  },
+  { deep: true },
+)
 
 watch(locationToAdd, (newId) => {
   if (newId && !currentBatch.value.locationIds.includes(newId)) {
