@@ -22,7 +22,7 @@
     </div>
 
     <!-- Devices Grid -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div v-if="!isLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <!-- Sensors Card -->
       <div class="bg-white p-6 rounded-xl shadow-md">
         <h2 class="text-2xl font-bold text-gray-800 border-b pb-2 mb-4">Sensor</h2>
@@ -92,6 +92,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
 const sensors = ref([])
@@ -104,38 +105,6 @@ const currentTime = ref('')
 const currentDate = ref('')
 let timeInterval
 
-
-// --- API HELPER ---
-const apiFetch = async (endpoint, options = {}) => {
-  const token = localStorage.getItem('authToken')
-  if (!token) {
-    throw new Error('Kesalahan autentikasi.')
-  }
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api${endpoint}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
-  if (!response.ok) {
-    // Coba parsing error dari backend, jika tidak gunakan status text
-    let errorData
-    try {
-      errorData = await response.json()
-    } catch {
-      // Jika respons bukan JSON, gunakan status text
-      throw new Error(response.statusText)
-    }
-    throw new Error(
-      errorData.error || errorData.message || `Permintaan API gagal: ${response.statusText}`,
-    )
-  }
-  if (response.status === 204) return null
-  return response.json()
-}
 
 // --- DATA FETCHING ---
 const fetchDevices = async () => {
@@ -182,9 +151,12 @@ const checkDevice = async (type, device) => {
     // contoh: { "type": "check_response", "target": "npk_1", "status": "online", ... }
     device.status = result.status
   } catch (error) {
-    // Jika pemanggilan API itu sendiri gagal (misalnya, timeout), backend mengembalikan struktur tertentu
-    const errorData = JSON.parse(error.message || '{}')
-    device.status = errorData.status || 'Error' // Gunakan status dari error backend, atau default 'Error'
+    // Saat perangkat tidak menjawab, backend mengirim status 'offline' di body error
+    device.status = error.body?.status || 'Error'
+    if (!error.body?.status) {
+      errorMessage.value = error.message
+      setTimeout(() => (errorMessage.value = ''), 5000)
+    }
     console.error(`Gagal memeriksa ${device.type} ${device.name}:`, error.message)
   }
 }
