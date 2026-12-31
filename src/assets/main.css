@@ -11,6 +11,10 @@
     @apply bg-brand-primary text-white;
   }
 
+  /* Edge draws its own eye button next to ours */
+  ::-ms-reveal {
+    display: none;
+  }
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-brand-primary;
   }
