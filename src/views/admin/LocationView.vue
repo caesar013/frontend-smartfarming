@@ -1,212 +1,99 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Lokasi</h1>
-        <p class="text-gray-500">Lihat, tambah, dan kelola semua data lokasi greenhouse.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
-
-    <div class="flex justify-end items-center mb-6">
-      <button
-        @click="openAddModal"
-        class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-      >
+    <PageHeader
+      title="Manajemen Lokasi"
+      subtitle="Lihat, tambah, dan kelola semua data lokasi greenhouse."
+    >
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
         Tambah Lokasi Baru
       </button>
-    </div>
+    </PageHeader>
 
-    <!-- Tabel Data -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Publik
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Alamat
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Koordinat
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="4" class="text-center py-10 text-gray-500">Memuat data lokasi...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="locations.length === 0">
-            <td colspan="4" class="text-center py-10 text-gray-500">
-              Tidak ada lokasi yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="loc in locations" :key="loc.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
-              {{ loc.publicName }}
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ loc.address }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ loc.latitude }}, {{ loc.longitude }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(loc)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(loc)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Nama Publik', 'Alamat', 'Koordinat', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="locations.length === 0"
+      empty-text="Belum ada lokasi. Tambahkan lokasi greenhouse pertama Anda."
+      :retry="fetchLocations"
+    >
+      <tr v-for="loc in locations" :key="loc.id">
+        <td data-label="Nama Publik" class="font-medium text-gray-900">{{ loc.publicName }}</td>
+        <td data-label="Alamat" class="text-gray-600 md:max-w-sm">
+          <span class="md:line-clamp-2" :title="loc.address">{{ loc.address || '-' }}</span>
+        </td>
+        <td data-label="Koordinat" class="text-gray-600">
+          {{ [loc.latitude, loc.longitude].filter((v) => (v ?? '') !== '').join(', ') || '-' }}
+        </td>
+        <td>
+          <RowActions
+            :name="loc.publicName"
+            @edit="openEditModal(loc)"
+            @delete="openDeleteModal(loc)"
+          />
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Modal Tambah/Ubah -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="modalMode === 'add' ? 'Tambah Lokasi Baru' : 'Ubah Lokasi'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Lokasi Baru' : 'Ubah Lokasi' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="saveLocation">
+        <div>
+          <label for="publicName" class="label">Nama Publik *</label>
+          <input
+            id="publicName"
+            v-model="currentLocation.publicName"
+            type="text"
+            required
+            class="input"
+          />
         </div>
-        <form @submit.prevent="saveLocation">
-          <div class="mb-4">
-            <label for="publicName" class="block text-sm font-medium text-gray-700"
-              >Nama Publik *</label
-            >
-            <input
-              type="text"
-              id="publicName"
-              v-model="currentLocation.publicName"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
+        <div>
+          <label for="address" class="label">Alamat</label>
+          <textarea id="address" v-model="currentLocation.address" rows="3" class="input" />
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="latitude" class="label">Latitude</label>
+            <input id="latitude" v-model="currentLocation.latitude" type="text" class="input" />
           </div>
-          <div class="mb-4">
-            <label for="address" class="block text-sm font-medium text-gray-700">Alamat</label>
-            <textarea
-              id="address"
-              v-model="currentLocation.address"
-              rows="3"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            ></textarea>
+          <div>
+            <label for="longitude" class="label">Longitude</label>
+            <input id="longitude" v-model="currentLocation.longitude" type="text" class="input" />
           </div>
-          <div class="grid grid-cols-2 gap-4 mb-6">
-            <div>
-              <label for="latitude" class="block text-sm font-medium text-gray-700"
-                >Latitude</label
-              >
-              <input
-                type="text"
-                id="latitude"
-                v-model="currentLocation.latitude"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label for="longitude" class="block text-sm font-medium text-gray-700"
-                >Longitude</label
-              >
-              <input
-                type="text"
-                id="longitude"
-                v-model="currentLocation.longitude"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Modal Konfirmasi Hapus -->
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteLocation"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus lokasi "{{ locationToDelete?.publicName }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteLocation"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus lokasi "{{ locationToDelete?.publicName }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- State ---
 const locations = ref([])
@@ -219,10 +106,6 @@ const isDeleteModalOpen = ref(false)
 const modalMode = ref('add')
 const currentLocation = ref({})
 const locationToDelete = ref(null)
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- Data Fetching ---
 const fetchLocations = async () => {
   isLoading.value = true
@@ -235,18 +118,6 @@ const fetchLocations = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// --- Error Handling ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- CRUD ---
@@ -262,9 +133,10 @@ const saveLocation = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Lokasi "${payload.publicName}" berhasil disimpan.`)
     fetchLocations()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -277,9 +149,10 @@ const deleteLocation = async () => {
   try {
     await apiFetch(`/locations/${locationToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Lokasi "${locationToDelete.value.publicName}" berhasil dihapus.`)
     fetchLocations()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -309,27 +182,7 @@ const openDeleteModal = (loc) => {
 const closeModal = () => (isModalOpen.value = false)
 const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 
-// --- Clock ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- Lifecycle ---
-onMounted(() => {
-  fetchLocations()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => clearInterval(timeInterval))
+onMounted(fetchLocations)
 </script>
 ```

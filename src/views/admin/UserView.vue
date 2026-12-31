@@ -1,266 +1,148 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Pengguna</h1>
-        <p class="text-gray-500">Lihat, kelola, dan undang pengguna baru.</p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button
-          @click="openInviteModal"
-          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-        >
-          Undang Pengguna Baru
-        </button>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-          <p class="text-gray-500">{{ currentDate }}</p>
-        </div>
-      </div>
-    </div>
+    <PageHeader title="Manajemen Pengguna" subtitle="Lihat, kelola, dan undang pengguna baru.">
+      <button type="button" class="btn btn-primary" @click="openInviteModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Undang Pengguna Baru
+      </button>
+    </PageHeader>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Pengguna
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Pengguna
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Peran
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Status
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="5" class="text-center py-10 text-gray-500">Memuat pengguna...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="5" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="users.length === 0">
-            <td colspan="5" class="text-center py-10 text-gray-500">
-              Tidak ada pengguna lain yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="user in users" :key="user.id">
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="flex items-center">
-                <div class="flex-shrink-0 h-10 w-10">
-                  <img
-                    class="h-10 w-10 rounded-full object-cover"
-                    :src="user.avatar || defaultAvatar"
-                    alt="Avatar Pengguna"
-                  />
-                </div>
-                <div class="ml-4">
-                  <div class="text-sm font-medium text-gray-900">{{ user.fullname }}</div>
-                  <div class="text-sm text-gray-500">{{ user.email }}</div>
-                </div>
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.username }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.role.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span
-                :class="[
-                  'px-2 inline-flex text-xs leading-5 font-semibold rounded-full',
-                  user.is_ban ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800',
-                ]"
-              >
-                {{ user.is_ban ? 'Diblokir' : 'Aktif' }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <button @click="openManageModal(user)" class="text-indigo-600 hover:text-indigo-900">
-                Kelola
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Pengguna', 'Nama Pengguna', 'Peran', 'Status', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="users.length === 0"
+      empty-text="Tidak ada pengguna lain yang ditemukan."
+      :retry="fetchInitialData"
+    >
+      <tr v-for="user in users" :key="user.id">
+        <td data-label="Pengguna">
+          <div class="flex min-w-0 items-center gap-3">
+            <img
+              class="h-10 w-10 flex-shrink-0 rounded-full object-cover"
+              :src="user.avatar || defaultAvatar"
+              alt=""
+            />
+            <div class="min-w-0 break-all">
+              <div class="font-medium text-gray-900">{{ user.fullname }}</div>
+              <div class="text-gray-600">{{ user.email }}</div>
+            </div>
+          </div>
+        </td>
+        <td data-label="Nama Pengguna" class="break-all">{{ user.username }}</td>
+        <td data-label="Peran">{{ user.role.name }}</td>
+        <td data-label="Status">
+          <span :class="['badge', user.is_ban ? 'badge-red' : 'badge-green']">
+            {{ user.is_ban ? 'Diblokir' : 'Aktif' }}
+          </span>
+        </td>
+        <td>
+          <button
+            type="button"
+            class="btn-row -mx-2.5"
+            :aria-label="`Kelola ${user.fullname}`"
+            @click="openManageModal(user)"
+          >
+            Kelola
+          </button>
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Management Modal -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="`Kelola Pengguna: ${currentUser.fullname}`"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">Kelola Pengguna: {{ currentUser.fullname }}</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form @submit.prevent="saveChanges">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="manage-fullname" class="label">Nama Lengkap</label>
+            <input id="manage-fullname" v-model="currentUser.fullname" type="text" class="input" />
+          </div>
+          <div>
+            <label for="manage-username" class="label">Nama Pengguna</label>
+            <input id="manage-username" v-model="currentUser.username" type="text" class="input" />
+          </div>
+          <div>
+            <label for="manage-email" class="label">Email</label>
+            <input id="manage-email" v-model="currentUser.email" type="email" class="input" />
+          </div>
+          <div>
+            <label for="manage-role" class="label">Peran</label>
+            <select id="manage-role" v-model="currentUser.urole_id" class="input">
+              <option v-for="role in roles" :key="role.id" :value="role.id">
+                {{ role.name }}
+              </option>
+            </select>
+          </div>
         </div>
-        <form @submit.prevent="saveChanges">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
-              <input
-                type="text"
-                v-model="currentUser.fullname"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Nama Pengguna</label>
-              <input
-                type="text"
-                v-model="currentUser.username"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Email</label>
-              <input
-                type="email"
-                v-model="currentUser.email"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700">Peran</label>
-              <select
-                v-model="currentUser.urole_id"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              >
-                <option v-for="role in roles" :key="role.id" :value="role.id">
-                  {{ role.name }}
-                </option>
-              </select>
-            </div>
-          </div>
-          <div class="mt-4 flex items-center justify-between">
-            <label class="flex items-center">
-              <input
-                type="checkbox"
-                v-model="currentUser.is_ban"
-                class="form-checkbox h-5 w-5 text-red-600 rounded"
-              />
-              <span class="ml-2 text-gray-700">Telah Diblokir</span>
-            </label>
-          </div>
-          <div class="flex justify-end space-x-4 mt-8">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <label for="manage-ban" class="mt-4 flex min-h-[2.5rem] items-center gap-2">
+          <input
+            id="manage-ban"
+            v-model="currentUser.is_ban"
+            type="checkbox"
+            class="h-5 w-5 accent-red-600"
+          />
+          <span class="text-gray-700">Telah Diblokir</span>
+        </label>
+        <FormActions :busy="isSaving" text="Simpan Perubahan" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Invite User Modal -->
-    <div
+    <AppModal
       v-if="isInviteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      title="Undang Pengguna Baru"
+      :error="modalErrorMessage"
+      @close="closeInviteModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">Undang Pengguna Baru</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="inviteUser">
+        <div>
+          <label for="invite-fullname" class="label">Nama Lengkap *</label>
+          <input
+            id="invite-fullname"
+            v-model="inviteForm.fullname"
+            type="text"
+            class="input"
+            required
+          />
         </div>
-        <form @submit.prevent="inviteUser">
-          <div class="mb-4">
-            <label for="invite-fullname" class="block text-sm font-medium text-gray-700"
-              >Nama Lengkap *</label
-            >
-            <input
-              type="text"
-              id="invite-fullname"
-              v-model="inviteForm.fullname"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
-          </div>
-          <div class="mb-4">
-            <label for="invite-username" class="block text-sm font-medium text-gray-700"
-              >Nama Pengguna *</label
-            >
-            <input
-              type="text"
-              id="invite-username"
-              v-model="inviteForm.username"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
-          </div>
-          <div class="mb-6">
-            <label for="invite-email" class="block text-sm font-medium text-gray-700"
-              >Email *</label
-            >
-            <input
-              type="email"
-              id="invite-email"
-              v-model="inviteForm.email"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeInviteModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isInviting"
-            >
-              {{ isInviting ? 'Mengirim Undangan...' : 'Kirim Undangan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label for="invite-username" class="label">Nama Pengguna *</label>
+          <input
+            id="invite-username"
+            v-model="inviteForm.username"
+            type="text"
+            class="input"
+            required
+          />
+        </div>
+        <div>
+          <label for="invite-email" class="label">Email *</label>
+          <input id="invite-email" v-model="inviteForm.email" type="email" class="input" required />
+        </div>
+        <FormActions
+          :busy="isInviting"
+          text="Kirim Undangan"
+          busy-text="Mengirim Undangan..."
+          @cancel="closeInviteModal"
+        />
+      </form>
+    </AppModal>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import defaultAvatar from '@/assets/profile.png'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const users = ref([])
@@ -279,11 +161,6 @@ const originalUser = ref({})
 const isInviteModalOpen = ref(false)
 const isInviting = ref(false)
 const inviteForm = ref({ fullname: '', username: '', email: '' })
-
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
 
 // --- DATA FETCHING ---
 const fetchInitialData = async () => {
@@ -308,18 +185,6 @@ const fetchInitialData = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- MODAL AND CRUD LOGIC ---
@@ -359,7 +224,7 @@ const saveChanges = async () => {
   }
 
   if (updates.length === 0) {
-    alert('Tidak ada perubahan untuk disimpan.')
+    modalErrorMessage.value = 'Tidak ada perubahan untuk disimpan.'
     isSaving.value = false
     return
   }
@@ -371,11 +236,11 @@ const saveChanges = async () => {
         body: JSON.stringify(payload),
       })
     }
-    alert('Pengguna berhasil diperbarui!')
+    toast(`Pengguna "${currentUser.value.fullname}" berhasil diperbarui.`)
     closeModal()
     fetchInitialData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -404,38 +269,16 @@ const inviteUser = async () => {
       method: 'POST',
       body: JSON.stringify(payload),
     })
-    alert('Undangan berhasil dikirim!')
+    toast(`Undangan untuk "${payload.fullname}" berhasil dikirim.`)
     closeInviteModal()
     fetchInitialData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isInviting.value = false
   }
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchInitialData()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchInitialData)
 </script>

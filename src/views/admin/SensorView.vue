@@ -1,259 +1,115 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Kelola Sensor</h1>
-        <p class="text-gray-500">Tambah, ubah, atau hapus masing-masing sensor.</p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button
-          @click="openAddModal"
-          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-        >
-          Tambah Sensor Baru
-        </button>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-          <p class="text-gray-500">{{ currentDate }}</p>
-        </div>
-      </div>
-    </div>
+    <PageHeader title="Kelola Sensor" subtitle="Tambah, ubah, atau hapus masing-masing sensor.">
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Tambah Sensor Baru
+      </button>
+    </PageHeader>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Publik
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Tipe
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Lokasi
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="5" class="text-center py-10 text-gray-500">Memuat sensor...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="5" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="sensors.length === 0">
-            <td colspan="5" class="text-center py-10 text-gray-500">
-              Tidak ada sensor yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="sensor in sensors" :key="sensor.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ sensor.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ sensor.publicName }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ getTypeNameById(sensor.sensorTypeId) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {{ getLocationNameById(sensor.bedLocationId) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(sensor)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(sensor)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Nama', 'Nama Publik', 'Tipe', 'Lokasi', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="sensors.length === 0"
+      empty-text="Belum ada sensor. Tambahkan sensor pertama dan pilih tipenya."
+      :retry="fetchAllData"
+    >
+      <tr v-for="sensor in sensors" :key="sensor.id">
+        <td data-label="Nama" class="font-medium text-gray-900">{{ sensor.name }}</td>
+        <td data-label="Nama Publik">{{ sensor.publicName }}</td>
+        <td data-label="Tipe">{{ getTypeNameById(sensor.sensorTypeId) }}</td>
+        <td data-label="Lokasi">{{ getLocationNameById(sensor.bedLocationId) }}</td>
+        <td>
+          <RowActions
+            :name="sensor.name"
+            @edit="openEditModal(sensor)"
+            @delete="openDeleteModal(sensor)"
+          />
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Pagination Controls -->
-    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-      <span class="text-sm text-gray-700">
-        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
-      </div>
-    </div>
+    <PaginationBar
+      v-if="pagination.lastPage > 1"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    />
 
-    <!-- Add/Edit Modal -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="modalMode === 'add' ? 'Tambah Sensor Baru' : 'Ubah Sensor'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Sensor Baru' : 'Ubah Sensor' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="saveSensor">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label for="name" class="label">Nama *</label>
+            <input id="name" v-model="currentSensor.name" type="text" required class="input" />
+          </div>
+          <div>
+            <label for="publicName" class="label">Nama Publik *</label>
+            <input
+              id="publicName"
+              v-model="currentSensor.publicName"
+              type="text"
+              required
+              class="input"
+            />
+          </div>
+          <div>
+            <label for="sensorTypeId" class="label">Tipe Sensor *</label>
+            <select id="sensorTypeId" v-model="currentSensor.sensorTypeId" class="input" required>
+              <option disabled value="">Pilih tipe</option>
+              <option v-for="type in sensorTypes" :key="type.id" :value="type.id">
+                {{ type.name }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label for="bedLocationId" class="label">Lokasi Bedengan</label>
+            <select id="bedLocationId" v-model="currentSensor.bedLocationId" class="input">
+              <option :value="null">-- Tanpa Lokasi (Global) --</option>
+              <option v-for="loc in bedLocations" :key="loc.id" :value="loc.id">
+                {{ loc.name }}
+              </option>
+            </select>
+          </div>
         </div>
-        <form @submit.prevent="saveSensor">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="mb-4">
-              <label for="name" class="block text-sm font-medium text-gray-700">Nama *</label>
-              <input
-                type="text"
-                id="name"
-                v-model="currentSensor.name"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4">
-              <label for="publicName" class="block text-sm font-medium text-gray-700"
-                >Nama Publik *</label
-              >
-              <input
-                type="text"
-                id="publicName"
-                v-model="currentSensor.publicName"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4">
-              <label for="sensorTypeId" class="block text-sm font-medium text-gray-700"
-                >Tipe Sensor *</label
-              >
-              <select
-                id="sensorTypeId"
-                v-model="currentSensor.sensorTypeId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              >
-                <option disabled value="">Pilih tipe</option>
-                <option v-for="type in sensorTypes" :key="type.id" :value="type.id">
-                  {{ type.name }}
-                </option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label for="bedLocationId" class="block text-sm font-medium text-gray-700"
-                >Lokasi Bedengan</label
-              >
-              <select
-                id="bedLocationId"
-                v-model="currentSensor.bedLocationId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              >
-                <option :value="null">-- Tanpa Lokasi (Global) --</option>
-                <option v-for="loc in bedLocations" :key="loc.id" :value="loc.id">
-                  {{ loc.name }}
-                </option>
-              </select>
-            </div>
-          </div>
-          <div class="mb-6">
-            <label for="description" class="block text-sm font-medium text-gray-700"
-              >Deskripsi</label
-            >
-            <textarea
-              id="description"
-              v-model="currentSensor.desc"
-              rows="4"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            ></textarea>
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label for="description" class="label">Deskripsi</label>
+          <textarea id="description" v-model="currentSensor.desc" rows="4" class="input" />
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Delete Confirmation Modal -->
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteSensor"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus sensor "{{ sensorToDelete?.name }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteSensor"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus sensor "{{ sensorToDelete?.name }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const sensors = ref([])
@@ -277,11 +133,6 @@ const modalMode = ref('add')
 const currentSensor = ref({})
 const sensorToDelete = ref(null)
 
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- DATA FETCHING ---
 const fetchAllData = async () => {
   isLoading.value = true
@@ -296,6 +147,11 @@ const fetchAllData = async () => {
       apiFetch('/sensor-types'),
       apiFetch('/bed-locations'),
     ])
+    // The last row of the last page was deleted
+    if (sensorsResult.page > sensorsResult.lastPage && sensorsResult.lastPage > 0) {
+      pagination.value.currentPage = sensorsResult.lastPage
+      return await fetchAllData()
+    }
 
     sensors.value = sensorsResult.data
     pagination.value.lastPage = sensorsResult.lastPage
@@ -310,22 +166,10 @@ const fetchAllData = async () => {
   }
 }
 
-// --- ERROR HANDLING HELPER ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
-}
-
 // --- CRUD OPERATIONS ---
 const saveSensor = async () => {
   isSaving.value = true
-  modalErrorMessage.value = '' // Hapus error sebelumnya
+  modalErrorMessage.value = ''
   const isEditing = modalMode.value === 'edit'
   const endpoint = isEditing ? `/sensors/${currentSensor.value.id}` : '/sensors'
   const method = isEditing ? 'PUT' : 'POST'
@@ -341,9 +185,10 @@ const saveSensor = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Sensor "${payload.name}" berhasil disimpan.`)
     fetchAllData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -352,13 +197,14 @@ const saveSensor = async () => {
 const deleteSensor = async () => {
   if (!sensorToDelete.value) return
   isSaving.value = true
-  modalErrorMessage.value = '' // Hapus error sebelumnya
+  modalErrorMessage.value = ''
   try {
     await apiFetch(`/sensors/${sensorToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Sensor "${sensorToDelete.value.name}" berhasil dihapus.`)
     fetchAllData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -414,28 +260,6 @@ const getLocationNameById = (id) => {
   return loc ? loc.name : 'N/A'
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchAllData()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchAllData)
 </script>
