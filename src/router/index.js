@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
 import { userRole } from '@/lib/session'
+import { toast } from '@/lib/toast'
 
 const routes = [
   // --- PUBLIC ROUTES ---
@@ -8,19 +9,19 @@ const routes = [
     path: '/login',
     name: 'login',
     component: () => import('../views/LoginView.vue'),
-    meta: { title: 'Login - AgriNexus' },
+    meta: { title: 'Masuk - AgriNexus' },
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('../views/RegisterView.vue'),
-    meta: { title: 'Register - AgriNexus' },
+    meta: { title: 'Daftar - AgriNexus' },
   },
   {
     path: '/accept-invitation',
     name: 'accept-invitation',
     component: () => import('../views/AcceptInvitationView.vue'),
-    meta: { title: 'Accept Invitation - AgriNexus' },
+    meta: { title: 'Terima Undangan - AgriNexus' },
   },
   {
     path: '/forgot-password',
@@ -54,7 +55,7 @@ const routes = [
         path: 'dashboard', // Becomes /app/dashboard
         name: 'dashboard',
         component: () => import('../views/DashboardView.vue'),
-        meta: { title: 'Dashboard - AgriNexus' },
+        meta: { title: 'Beranda - AgriNexus' },
       },
       {
         path: 'price-trend',
@@ -96,7 +97,7 @@ const routes = [
         path: 'automation',
         name: 'automation',
         component: () => import('../views/AutomationView.vue'),
-        meta: { title: 'Automation - AgriNexus' },
+        meta: { title: 'Otomatisasi - AgriNexus' },
       },
       {
         path: 'profile',
@@ -128,13 +129,13 @@ const routes = [
         path: 'admin/locations',
         name: 'admin-locations',
         component: () => import('../views/admin/LocationView.vue'),
-        meta: { title: 'Kelola Lokasi', requiresAdmin: true }
+        meta: { title: 'Kelola Lokasi - AgriNexus', requiresAdmin: true }
       },
       {
         path: 'admin/bed-locations',
         name: 'admin-bed-locations',
         component: () => import('../views/admin/BedLocationView.vue'),
-        meta: { title: 'Kelola Lokasi - AgriNexus', requiresAdmin: true },
+        meta: { title: 'Kelola Lokasi Bedengan - AgriNexus', requiresAdmin: true },
       },
       {
         path: 'admin/actuator-types',
@@ -211,7 +212,7 @@ router.beforeEach((to, from, next) => {
   }
   // If route is login/register and user IS logged in, redirect to dashboard
   else if (requiresAdmin && userRole.value !== 'Admin') {
-    alert('You are not authorized to access this page.')
+    toast('Halaman ini hanya untuk Admin.', 'error')
     next({ name: 'dashboard' })
   }
   // Otherwise, allow navigation
