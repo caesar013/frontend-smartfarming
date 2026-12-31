@@ -20,7 +20,7 @@
       </main>
 
       <footer class="mt-8 text-center text-xs text-gray-600">
-        <p>&copy;2025 Agrilink</p>
+        <p>&copy;2025 Agrilink Vocpro</p>
         <p>Didukung oleh Politeknik Negeri Malang</p>
       </footer>
     </div>
