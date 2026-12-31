@@ -1,7 +1,7 @@
 <template>
   <nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Halaman">
     <span class="text-sm text-gray-700">
-      <slot>Halaman {{ page }} dari {{ lastPage }}</slot>
+      <slot>Menampilkan halaman {{ page }} dari {{ lastPage }}</slot>
     </span>
     <div class="flex gap-2">
       <button
