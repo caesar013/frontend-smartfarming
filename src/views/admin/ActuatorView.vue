@@ -1,279 +1,134 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Kelola Aktuator</h1>
-        <p class="text-gray-500">Tambah, ubah, atau hapus masing-masing aktuator.</p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button
-          @click="openAddModal"
-          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-        >
-          Tambah Aktuator Baru
-        </button>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-          <p class="text-gray-500">{{ currentDate }}</p>
-        </div>
-      </div>
-    </div>
+    <PageHeader title="Kelola Aktuator" subtitle="Tambah, ubah, atau hapus masing-masing aktuator.">
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Tambah Aktuator Baru
+      </button>
+    </PageHeader>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Tipe
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Lokasi
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Pin Relay
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Durasi Maks (mnt)
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="6" class="text-center py-10 text-gray-500">Memuat aktuator...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="6" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="actuators.length === 0">
-            <td colspan="6" class="text-center py-10 text-gray-500">
-              Tidak ada aktuator yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="actuator in actuators" :key="actuator.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ actuator.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {{ getTypeNameById(actuator.actuatorTypeId) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              {{ getLocationNameById(actuator.bedLocationId) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ actuator.relayPin }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ actuator.maxDuration }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(actuator)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(actuator)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Nama', 'Tipe', 'Lokasi', 'Pin Relay', 'Durasi Maks (mnt)', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="actuators.length === 0"
+      empty-text="Belum ada aktuator. Tambahkan aktuator pertama dan tentukan pin relaynya."
+      :retry="fetchAllData"
+    >
+      <tr v-for="actuator in actuators" :key="actuator.id">
+        <td data-label="Nama" class="font-medium text-gray-900">{{ actuator.name }}</td>
+        <td data-label="Tipe">{{ getTypeNameById(actuator.actuatorTypeId) }}</td>
+        <td data-label="Lokasi">{{ getLocationNameById(actuator.bedLocationId) }}</td>
+        <td data-label="Pin Relay">{{ actuator.relayPin }}</td>
+        <td data-label="Durasi Maks (mnt)">{{ actuator.maxDuration }}</td>
+        <td>
+          <RowActions
+            :name="actuator.name"
+            @edit="openEditModal(actuator)"
+            @delete="openDeleteModal(actuator)"
+          />
+        </td>
+      </tr>
+    </DataTable>
 
-    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-      <span class="text-sm text-gray-700">
-        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
-      </div>
-    </div>
+    <PaginationBar
+      v-if="pagination.lastPage > 1"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    />
 
-    <!-- Add/Edit Modal -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="modalMode === 'add' ? 'Tambah Aktuator Baru' : 'Ubah Aktuator'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Aktuator Baru' : 'Ubah Aktuator' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="saveActuator">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label for="name" class="label">Nama *</label>
+            <input id="name" v-model="currentActuator.name" type="text" required class="input" />
+          </div>
+          <div v-if="modalMode === 'edit'">
+            <label for="slug" class="label">Slug</label>
+            <input id="slug" v-model="currentActuator.slug" type="text" class="input" />
+          </div>
+          <div>
+            <label for="actuatorTypeId" class="label">Tipe Aktuator *</label>
+            <select
+              id="actuatorTypeId"
+              v-model="currentActuator.actuatorTypeId"
+              class="input"
+              required
+            >
+              <option disabled value="">Pilih tipe</option>
+              <option v-for="type in actuatorTypes" :key="type.id" :value="type.id">
+                {{ type.typeName }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label for="bedLocationId" class="label">Lokasi Bedengan</label>
+            <select id="bedLocationId" v-model="currentActuator.bedLocationId" class="input">
+              <option :value="null">-- Tanpa Lokasi (Global) --</option>
+              <option v-for="loc in bedLocations" :key="loc.id" :value="loc.id">
+                {{ loc.name }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label for="relayPin" class="label">Pin Relay *</label>
+            <input
+              id="relayPin"
+              v-model="currentActuator.relayPin"
+              type="number"
+              min="0"
+              max="99"
+              required
+              class="input"
+            />
+          </div>
+          <div>
+            <label for="maxDuration" class="label">Durasi Maks (menit)</label>
+            <input
+              id="maxDuration"
+              v-model="currentActuator.maxDuration"
+              type="number"
+              min="1"
+              max="60"
+              class="input"
+            />
+          </div>
         </div>
-        <form @submit.prevent="saveActuator">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="mb-4">
-              <label for="name" class="block text-sm font-medium text-gray-700">Nama *</label>
-              <input
-                type="text"
-                id="name"
-                v-model="currentActuator.name"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4" v-if="modalMode === 'edit'">
-              <label for="slug" class="block text-sm font-medium text-gray-700">Slug</label>
-              <input
-                type="text"
-                id="slug"
-                v-model="currentActuator.slug"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div class="mb-4">
-              <label for="actuatorTypeId" class="block text-sm font-medium text-gray-700"
-                >Tipe Aktuator *</label
-              >
-              <select
-                id="actuatorTypeId"
-                v-model="currentActuator.actuatorTypeId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              >
-                <option disabled value="">Pilih tipe</option>
-                <option v-for="type in actuatorTypes" :key="type.id" :value="type.id">
-                  {{ type.typeName }}
-                </option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label for="bedLocationId" class="block text-sm font-medium text-gray-700"
-                >Lokasi Bedengan</label
-              >
-              <select
-                id="bedLocationId"
-                v-model="currentActuator.bedLocationId"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              >
-                <option :value="null">-- Tanpa Lokasi (Global) --</option>
-                <option v-for="loc in bedLocations" :key="loc.id" :value="loc.id">
-                  {{ loc.name }}
-                </option>
-              </select>
-            </div>
-            <div class="mb-4">
-              <label for="relayPin" class="block text-sm font-medium text-gray-700"
-                >Pin Relay *</label
-              >
-              <input
-                type="number"
-                min="0"
-                max="99"
-                id="relayPin"
-                v-model="currentActuator.relayPin"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-                required
-              />
-            </div>
-            <div class="mb-4">
-              <label for="maxDuration" class="block text-sm font-medium text-gray-700"
-                >Durasi Maks (menit)</label
-              >
-              <input
-                type="number"
-                min="1"
-                max="60"
-                id="maxDuration"
-                v-model="currentActuator.maxDuration"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-          </div>
-          <div class="flex justify-end space-x-4 mt-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Delete Confirmation Modal -->
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteActuator"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus aktuator "{{ actuatorToDelete?.name }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteActuator"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus aktuator "{{ actuatorToDelete?.name }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const actuators = ref([])
@@ -297,11 +152,6 @@ const modalMode = ref('add')
 const currentActuator = ref({})
 const actuatorToDelete = ref(null)
 
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- DATA FETCHING ---
 const fetchAllData = async () => {
   isLoading.value = true
@@ -316,6 +166,11 @@ const fetchAllData = async () => {
       apiFetch('/actuator-types'),
       apiFetch('/bed-locations'),
     ])
+    // The last row of the last page was deleted
+    if (actuatorsResult.page > actuatorsResult.lastPage && actuatorsResult.lastPage > 0) {
+      pagination.value.currentPage = actuatorsResult.lastPage
+      return await fetchAllData()
+    }
 
     actuators.value = actuatorsResult.data
     pagination.value.lastPage = actuatorsResult.lastPage
@@ -328,18 +183,6 @@ const fetchAllData = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- CRUD OPERATIONS ---
@@ -365,9 +208,10 @@ const saveActuator = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Aktuator "${payload.name}" berhasil disimpan.`)
     fetchAllData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -380,9 +224,10 @@ const deleteActuator = async () => {
   try {
     await apiFetch(`/actuators/${actuatorToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Aktuator "${actuatorToDelete.value.name}" berhasil dihapus.`)
     fetchAllData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -438,28 +283,6 @@ const getLocationNameById = (id) => {
   return loc ? loc.name : 'N/A'
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchAllData()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchAllData)
 </script>

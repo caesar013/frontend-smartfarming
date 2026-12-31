@@ -1,332 +1,187 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Batch Tanam</h1>
-        <p class="text-gray-500">
-          Lihat, tambah, dan kelola semua catatan batch tanam untuk setiap jenis tanaman.
-        </p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
-
-    <!-- Filter and Add Button -->
-    <div class="flex justify-between items-center mb-6">
-      <div class="flex items-center space-x-4">
-        <label for="plant-filter" class="text-sm font-medium text-gray-700">Tanaman:</label>
-        <select
-          id="plant-filter"
-          v-model="filters.plantId"
-          class="w-48 p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
-        >
-          <option value="">Semua Tanaman</option>
-          <option v-for="plant in plants" :key="plant.id" :value="plant.id">
-            {{ plant.name }}
-          </option>
-        </select>
-      </div>
-      <button
-        v-if="isAdmin && filters.plantId"
-        @click="openAddModal"
-        class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-      >
-        Tambah Batch Baru untuk {{ selectedPlantName }}
-      </button>
-    </div>
-
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              v-if="!filters.plantId"
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Tanaman
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Tanggal Tanam
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Lokasi
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Fase & Tugas Saat Ini
-            </th>
-            <th
-              v-if="isAdmin"
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td :colspan="tableColspan" class="text-center py-10 text-gray-500">Memuat batch...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td :colspan="tableColspan" class="text-center py-10 text-red-500">
-              {{ errorMessage }}
-            </td>
-          </tr>
-          <tr v-else-if="batches.length === 0">
-            <td :colspan="tableColspan" class="text-center py-10 text-gray-500">
-              Tidak ada batch yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="batch in batches" :key="batch.id">
-            <td
-              v-if="!filters.plantId"
-              class="px-6 py-4 whitespace-nowrap font-medium text-gray-900"
-            >
-              {{ batch.plant.name ?? 'Tanaman dihapus' }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ formatDate(batch.plantingDate) }}</td>
-            <td class="px-6 py-4">
-              <div class="flex flex-wrap gap-2">
-                <span
-                  v-for="loc in batch.locations"
-                  :key="loc.id"
-                  class="px-2 py-1 text-xs font-semibold text-gray-700 bg-gray-200 rounded-full"
-                >
-                  {{ loc.name }}
-                </span>
-              </div>
-            </td>
-            <td class="px-6 py-4 align-top">
-              <div v-if="batch.dailyStatus">
-                <div class="flex items-center space-x-2">
-                  <span
-                    :class="[
-                      'px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full',
-                      batch.dailyStatus.stageName === 'Generative'
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-blue-100 text-blue-800',
-                    ]"
-                  >
-                    {{ batch.dailyStatus.stageName }}
-                  </span>
-                  <span class="text-sm text-gray-500">Hari ke {{ batch.dailyStatus.age }}</span>
-                </div>
-
-                <div
-                  v-if="batch.dailyStatus.tasks && batch.dailyStatus.tasks.length > 0"
-                  class="mt-2 flex flex-col items-start space-y-1"
-                >
-                  <span
-                    v-for="task in batch.dailyStatus.tasks"
-                    :key="task.id"
-                    class="px-2 py-1 text-xs font-semibold text-gray-700 bg-gray-200 rounded-full"
-                  >
-                    ✅ {{ task.fertilizer?.name ?? 'Pupuk dihapus' }}: {{ task.amount }}
-                    {{ task.unit }}
-                  </span>
-                </div>
-
-                <div v-else class="text-xs text-gray-500 mt-2">
-                  Tidak ada tugas yang dijadwalkan untuk hari ini.
-                </div>
-              </div>
-            </td>
-            <td v-if="isAdmin" class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(batch)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(batch)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <!-- Pagination Controls -->
-    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-      <span class="text-sm text-gray-700">
-        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
-      </div>
-    </div>
-
-
-    <!-- Add/Edit Modal -->
-    <div
-      v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    <PageHeader
+      title="Manajemen Batch Tanam"
+      subtitle="Lihat, tambah, dan kelola semua catatan batch tanam untuk setiap jenis tanaman."
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Batch Tanam Baru' : 'Ubah Batch Tanam' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <form @submit.prevent="saveBatch">
-          <div class="mb-4">
-            <label for="plantingDate" class="block text-sm font-medium text-gray-700"
-              >Tanggal Tanam *</label
-            >
-            <input
-              type="date"
-              id="plantingDate"
-              v-model="currentBatch.plantingDate"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
+      <button v-if="isAdmin" type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Tambah Batch Baru
+      </button>
+    </PageHeader>
+
+    <AlertBox v-if="lookupError" class="mb-4" :retry="fetchLookups">{{ lookupError }}</AlertBox>
+
+    <div class="mb-6 sm:max-w-xs">
+      <label for="plant-filter" class="label">Tanaman</label>
+      <select id="plant-filter" v-model="filters.plantId" class="input">
+        <option value="">Semua Tanaman</option>
+        <option v-for="plant in plants" :key="plant.id" :value="plant.id">
+          {{ plant.name }}
+        </option>
+      </select>
+    </div>
+
+    <DataTable
+      :columns="columns"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="batches.length === 0"
+      empty-text="Tidak ada batch yang ditemukan."
+      :retry="fetchBatches"
+    >
+      <tr v-for="batch in batches" :key="batch.id">
+        <td v-if="!filters.plantId" data-label="Nama Tanaman" class="font-medium text-gray-900">
+          {{ batch.plant.name ?? 'Tanaman dihapus' }}
+        </td>
+        <td data-label="Tanggal Tanam" class="md:whitespace-nowrap">
+          {{ formatDate(batch.plantingDate) }}
+        </td>
+        <td data-label="Lokasi">
+          <div class="flex min-w-0 flex-wrap justify-end gap-2 md:justify-start">
+            <span v-for="loc in batch.locations" :key="loc.name" class="badge badge-gray">
+              {{ loc.name }}
+            </span>
           </div>
-          <div class="mb-4">
-            <label for="plant" class="block text-sm font-medium text-gray-700">Tanaman *</label>
-            <select
-              id="plant"
-              v-model="currentBatch.plantId"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
+        </td>
+        <td data-label="Fase & Tugas Saat Ini">
+          <div v-if="batch.dailyStatus" class="min-w-0">
+            <div class="flex flex-wrap items-center justify-end gap-2 md:justify-start">
+              <span
+                :class="[
+                  'badge',
+                  batch.dailyStatus.stageName === 'Generative' ? 'badge-green' : 'badge-blue',
+                ]"
+              >
+                {{ batch.dailyStatus.stageName }}
+              </span>
+              <span class="text-sm text-gray-600">Hari ke {{ batch.dailyStatus.age }}</span>
+            </div>
+
+            <div
+              v-if="batch.dailyStatus.tasks && batch.dailyStatus.tasks.length > 0"
+              class="mt-2 flex flex-col items-end gap-1 md:items-start"
             >
-              <option disabled value="">Pilih tanaman</option>
-              <option v-for="plant in plants" :key="plant.id" :value="plant.id">
-                {{ plant.name }}
-              </option>
-            </select>
-          </div>
-          <div class="mb-4">
-            <label for="bedLocations" class="block text-sm font-medium text-gray-700"
-              >Lokasi Bedengan *</label
-            >
-            <div class="mt-1 p-2 border border-gray-300 rounded-lg">
-              <div class="flex flex-wrap gap-2 mb-2" v-if="currentBatch.locationIds.length > 0">
-                <span
-                  v-for="locId in currentBatch.locationIds"
-                  :key="locId"
-                  class="flex items-center px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-sm"
-                >
-                  {{ getLocationNameById(locId) }}
-                  <button
-                    type="button"
-                    @click="removeLocation(locId)"
-                    class="ml-2 text-red-500 hover:text-red-700 font-bold"
-                  >
-                    &times;
-                  </button>
-                </span>
-              </div>
-              <select v-model="locationToAdd" class="w-full border-none focus:ring-0">
-                <option :value="null" disabled>Tambah lokasi...</option>
-                <option v-for="loc in availableLocations" :key="loc.id" :value="loc.id">
-                  {{ loc.name }}
-                </option>
-              </select>
+              <span
+                v-for="task in batch.dailyStatus.tasks"
+                :key="task.id"
+                class="badge badge-gray gap-1 rounded-lg"
+              >
+                <AppIcon name="check-circle" class="h-3.5 w-3.5 flex-shrink-0" />
+                {{ task.fertilizer?.name ?? 'Pupuk dihapus' }}: {{ task.amount }} {{ task.unit }}
+              </span>
+            </div>
+
+            <div v-else class="mt-2 text-xs text-gray-600">
+              Tidak ada tugas yang dijadwalkan untuk hari ini.
             </div>
           </div>
-          <div v-if="modalMode === 'edit'" class="mb-6">
-            <label for="harvestDate" class="block text-sm font-medium text-gray-700"
-              >Tanggal Panen</label
-            >
-            <input
-              type="date"
-              id="harvestDate"
-              v-model="currentBatch.harvestDate"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            />
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <span v-else>-</span>
+        </td>
+        <td v-if="isAdmin">
+          <RowActions
+            :name="`batch ${batch.plant.name ?? 'Tanaman dihapus'} ${formatDate(batch.plantingDate)}`"
+            @edit="openEditModal(batch)"
+            @delete="openDeleteModal(batch)"
+          />
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Delete Confirmation Modal -->
-    <div
-      v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    <PaginationBar
+      v-if="pagination.lastPage > 1"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    />
+
+    <AppModal
+      v-if="isModalOpen"
+      :title="modalMode === 'add' ? 'Tambah Batch Tanam Baru' : 'Ubah Batch Tanam'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="saveBatch">
+        <div>
+          <label for="plantingDate" class="label">Tanggal Tanam *</label>
+          <input
+            id="plantingDate"
+            v-model="currentBatch.plantingDate"
+            type="date"
+            class="input"
+            required
+          />
         </div>
-        <p>
-          Apakah Anda yakin ingin menghapus batch untuk "{{
-            batchToDelete?.plant.name ?? 'Tanaman dihapus'
-          }}" yang
-          ditanam pada {{ formatDate(batchToDelete?.plantingDate) }}?
-        </p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteBatch"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
+        <div>
+          <label for="plant" class="label">Tanaman *</label>
+          <select id="plant" v-model="currentBatch.plantId" class="input" required>
+            <option disabled value="">Pilih tanaman</option>
+            <option v-for="plant in plants" :key="plant.id" :value="plant.id">
+              {{ plant.name }}
+            </option>
+          </select>
         </div>
-      </div>
-    </div>
+        <div>
+          <label for="bedLocations" class="label">Lokasi Bedengan *</label>
+          <ul v-if="currentBatch.locationIds.length > 0" class="mb-2 flex flex-wrap gap-2">
+            <li
+              v-for="locId in currentBatch.locationIds"
+              :key="locId"
+              class="flex min-w-0 items-center rounded-full bg-gray-100 pl-3 text-sm text-gray-800"
+            >
+              {{ getLocationNameById(locId) }}
+              <button
+                type="button"
+                class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-gray-200 hover:text-red-700"
+                :aria-label="`Hapus lokasi ${getLocationNameById(locId)}`"
+                @click="removeLocation(locId)"
+              >
+                <AppIcon name="close" class="h-4 w-4" />
+              </button>
+            </li>
+          </ul>
+          <select id="bedLocations" v-model="locationToAdd" class="input">
+            <option :value="null" disabled>Tambah lokasi...</option>
+            <option v-for="loc in availableLocations" :key="loc.id" :value="loc.id">
+              {{ loc.name }}
+            </option>
+          </select>
+        </div>
+        <div v-if="modalMode === 'edit'">
+          <label for="harvestDate" class="label">Tanggal Panen</label>
+          <input id="harvestDate" v-model="currentBatch.harvestDate" type="date" class="input" />
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
+
+    <ConfirmDialog
+      v-if="isDeleteModalOpen"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteBatch"
+    >
+      Apakah Anda yakin ingin menghapus batch untuk "{{
+        batchToDelete?.plant.name ?? 'Tanaman dihapus'
+      }}" yang ditanam pada {{ formatDate(batchToDelete?.plantingDate) }}?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch, computed, onUnmounted } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
+import AlertBox from '@/components/ui/AlertBox.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 import { isAdmin } from '@/lib/session'
 
 // --- STATE MANAGEMENT ---
@@ -337,6 +192,7 @@ const isLoading = ref(true)
 const isSaving = ref(false)
 const errorMessage = ref('')
 const modalErrorMessage = ref('')
+const lookupError = ref('')
 const filters = ref({ plantId: '' })
 const pagination = ref({ currentPage: 1, limit: 10, lastPage: 1 })
 const locationToAdd = ref(null)
@@ -347,11 +203,6 @@ const isDeleteModalOpen = ref(false)
 const modalMode = ref('add')
 const currentBatch = ref({ plantId: '', plantingDate: '', locationIds: [], harvestDate: null })
 const batchToDelete = ref(null)
-
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
 
 // --- DATA FETCHING ---
 const fetchBatches = async () => {
@@ -365,12 +216,13 @@ const fetchBatches = async () => {
 
   try {
     const result = await apiFetch(`/planting-batches?${params.toString()}`)
+    // The last row of the last page was deleted
+    if (pagination.value.currentPage > result.meta.last_page && result.meta.last_page > 0) {
+      pagination.value.currentPage = result.meta.last_page
+      return await fetchBatches()
+    }
     batches.value = result.data
     pagination.value.lastPage = result.meta.last_page
-    // The last row of the last page was deleted
-    if (pagination.value.currentPage > pagination.value.lastPage) {
-      changePage(pagination.value.lastPage)
-    }
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -391,6 +243,7 @@ const fetchPlants = async () => {
     plants.value = result.data
   } catch (error) {
     console.error('Gagal mengambil data tanaman:', error)
+    lookupError.value = error.message
   }
 }
 
@@ -400,25 +253,25 @@ const fetchBedLocations = async () => {
     bedLocations.value = result.data
   } catch (error) {
     console.error('Gagal mengambil data lokasi bedengan:', error)
+    lookupError.value = error.message
   }
 }
 
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
+// Plants and bed locations feed the filter and the form
+const fetchLookups = () => {
+  lookupError.value = ''
+  fetchPlants()
+  fetchBedLocations()
 }
 
 // --- CRUD OPERATIONS ---
 const saveBatch = async () => {
-  isSaving.value = true
   modalErrorMessage.value = ''
+  if (currentBatch.value.locationIds.length === 0) {
+    modalErrorMessage.value = 'Pilih minimal satu lokasi bedengan.'
+    return
+  }
+  isSaving.value = true
   const isEditing = modalMode.value === 'edit'
   const endpoint = isEditing ? `/planting-batches/${currentBatch.value.id}` : '/planting-batches'
   const method = isEditing ? 'PUT' : 'POST'
@@ -436,9 +289,11 @@ const saveBatch = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    const plant = plants.value.find((p) => p.id === payload.plantId)
+    toast(`Batch tanam "${plant?.name ?? 'Tanaman'}" berhasil disimpan.`)
     fetchBatches()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -451,9 +306,10 @@ const deleteBatch = async () => {
   try {
     await apiFetch(`/planting-batches/${batchToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Batch tanam "${batchToDelete.value.plant.name ?? 'Tanaman dihapus'}" berhasil dihapus.`)
     fetchBatches()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -481,7 +337,7 @@ const openEditModal = async (batch) => {
   try {
     originalBatch = (await apiFetch(`/planting-batches/${batch.id}?embed=locations`)).data
   } catch (error) {
-    alert(error.message)
+    toast(error.message, 'error')
     return
   }
 
@@ -507,12 +363,13 @@ const closeModal = () => (isModalOpen.value = false)
 const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 
 // --- COMPUTED & HELPERS ---
-const selectedPlantName = computed(() => {
-  const selected = plants.value.find((p) => p.id === filters.value.plantId)
-  return selected ? selected.name : 'Semua Tanaman'
-})
-
-const tableColspan = computed(() => 3 + !filters.value.plantId + isAdmin.value)
+const columns = computed(() => [
+  ...(filters.value.plantId ? [] : ['Nama Tanaman']),
+  'Tanggal Tanam',
+  'Lokasi',
+  'Fase & Tugas Saat Ini',
+  ...(isAdmin.value ? ['Aksi'] : []),
+])
 
 const formatDate = (dateString) => {
   if (!dateString) return 'N/A'
@@ -538,30 +395,11 @@ const removeLocation = (idToRemove) => {
   currentBatch.value.locationIds = currentBatch.value.locationIds.filter((id) => id !== idToRemove)
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE & WATCHERS ---
 onMounted(() => {
   fetchBatches()
-  fetchPlants()
-  fetchBedLocations()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
+  fetchLookups()
 })
-
-onUnmounted(() => clearInterval(timeInterval))
 
 watch(
   filters,

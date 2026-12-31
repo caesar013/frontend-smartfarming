@@ -1,214 +1,96 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Bedengan</h1>
-        <p class="text-gray-500">Tambah, ubah, atau hapus data master untuk lokasi bedengan.</p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button
-          @click="openAddModal"
-          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-        >
-          Tambah Bedengan Baru
-        </button>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-          <p class="text-gray-500">{{ currentDate }}</p>
-        </div>
-      </div>
-    </div>
+    <PageHeader
+      title="Manajemen Bedengan"
+      subtitle="Tambah, ubah, atau hapus data master untuk lokasi bedengan."
+    >
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Tambah Bedengan Baru
+      </button>
+    </PageHeader>
 
-    <!-- Tabel Data -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Nama Bedengan
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Lokasi Utama
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Deskripsi
-            </th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="4" class="text-center py-10 text-gray-500">Memuat data bedengan...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="beds.length === 0">
-            <td colspan="4" class="text-center py-10 text-gray-500">
-              Tidak ada bedengan yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="bed in beds" :key="bed.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ bed.name }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ getLocationNameById(bed.locationId) }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600 max-w-sm truncate">
-              {{ bed.description }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(bed)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(bed)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Nama Bedengan', 'Lokasi Utama', 'Deskripsi', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="beds.length === 0"
+      empty-text="Belum ada bedengan. Tambahkan bedengan pertama di salah satu lokasi."
+      :retry="fetchInitialData"
+    >
+      <tr v-for="bed in beds" :key="bed.id">
+        <td data-label="Nama Bedengan" class="font-medium text-gray-900">{{ bed.name }}</td>
+        <td data-label="Lokasi Utama" class="text-gray-600">
+          {{ getLocationNameById(bed.locationId) }}
+        </td>
+        <td data-label="Deskripsi" class="text-gray-600 md:max-w-sm">
+          <span class="md:line-clamp-2" :title="bed.description">{{ bed.description || '-' }}</span>
+        </td>
+        <td>
+          <RowActions :name="bed.name" @edit="openEditModal(bed)" @delete="openDeleteModal(bed)" />
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Pagination Controls -->
-    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-      <span class="text-sm text-gray-700">
-        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
-      </div>
-    </div>
+    <PaginationBar
+      v-if="pagination.lastPage > 1"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    />
 
-    <!-- Modal Tambah/Ubah -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="modalMode === 'add' ? 'Tambah Bedengan Baru' : 'Ubah Bedengan'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Bedengan Baru' : 'Ubah Bedengan' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="saveBedLocation">
+        <div>
+          <label for="name" class="label">Nama Bedengan *</label>
+          <input id="name" v-model="currentBed.name" type="text" required class="input" />
         </div>
-        <form @submit.prevent="saveBedLocation">
-          <div class="mb-4">
-            <label for="name" class="block text-sm font-medium text-gray-700">Nama Bedengan *</label>
-            <input
-              type="text"
-              id="name"
-              v-model="currentBed.name"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
-          </div>
-           <div class="mb-4">
-            <label for="locationId" class="block text-sm font-medium text-gray-700">Lokasi Utama *</label>
-            <select
-              id="locationId"
-              v-model="currentBed.locationId"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            >
-              <option disabled value="">Pilih lokasi utama</option>
-              <option v-for="loc in mainLocations" :key="loc.id" :value="loc.id">
-                {{ loc.publicName }}
-              </option>
-            </select>
-          </div>
-          <div class="mb-6">
-            <label for="description" class="block text-sm font-medium text-gray-700"
-              >Deskripsi</label
-            >
-            <textarea
-              id="description"
-              v-model="currentBed.description"
-              rows="4"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            ></textarea>
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label for="locationId" class="label">Lokasi Utama *</label>
+          <select id="locationId" v-model="currentBed.locationId" class="input" required>
+            <option disabled value="">Pilih lokasi utama</option>
+            <option v-for="loc in mainLocations" :key="loc.id" :value="loc.id">
+              {{ loc.publicName }}
+            </option>
+          </select>
+        </div>
+        <div>
+          <label for="description" class="label">Deskripsi</label>
+          <textarea id="description" v-model="currentBed.description" rows="4" class="input" />
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Modal Konfirmasi Hapus -->
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteBedLocation"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus bedengan "{{ bedToDelete?.name }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteBedLocation"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus bedengan "{{ bedToDelete?.name }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 const beds = ref([])
 const mainLocations = ref([])
@@ -222,10 +104,6 @@ const isDeleteModalOpen = ref(false)
 const modalMode = ref('add')
 const currentBed = ref({})
 const bedToDelete = ref(null)
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- DATA FETCHING ---
 const fetchInitialData = async () => {
   isLoading.value = true
@@ -237,33 +115,25 @@ const fetchInitialData = async () => {
     })
 
     const [bedsResult, locationsResult] = await Promise.all([
-        apiFetch(`/bed-locations?${params.toString()}`),
-        apiFetch('/locations') // Fetch all main locations for the dropdown
-    ]);
+      apiFetch(`/bed-locations?${params.toString()}`),
+      apiFetch('/locations'), // Fetch all main locations for the dropdown
+    ])
+    // The last row of the last page was deleted
+    if (bedsResult.page > bedsResult.lastPage && bedsResult.lastPage > 0) {
+      pagination.value.currentPage = bedsResult.lastPage
+      return await fetchInitialData()
+    }
 
     beds.value = bedsResult.data
     pagination.value.lastPage = bedsResult.lastPage
     pagination.value.currentPage = bedsResult.page
 
     mainLocations.value = locationsResult.data
-
   } catch (error) {
     errorMessage.value = error.message
   } finally {
     isLoading.value = false
   }
-}
-
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- CRUD OPERATIONS ---
@@ -279,9 +149,10 @@ const saveBedLocation = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Bedengan "${payload.name}" berhasil disimpan.`)
     fetchInitialData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -294,9 +165,10 @@ const deleteBedLocation = async () => {
   try {
     await apiFetch(`/bed-locations/${bedToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Bedengan "${bedToDelete.value.name}" berhasil dihapus.`)
     fetchInitialData()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -335,30 +207,10 @@ const changePage = (page) => {
 }
 
 const getLocationNameById = (id) => {
-    const loc = mainLocations.value.find(l => l.id === id);
-    return loc ? loc.publicName : 'Tidak Diketahui';
-}
-
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const loc = mainLocations.value.find((l) => l.id === id)
+  return loc ? loc.publicName : 'Tidak Diketahui'
 }
 
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchInitialData()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => clearInterval(timeInterval))
+onMounted(fetchInitialData)
 </script>
-

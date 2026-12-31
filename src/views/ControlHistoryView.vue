@@ -1,31 +1,19 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Riwayat Kontrol Aktuator</h1>
-        <p class="text-gray-500">Pantau dan saring log kontrol aktuator</p>
-      </div>
-      <!-- Clock Display -->
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
+    <PageHeader
+      title="Riwayat Kontrol Aktuator"
+      subtitle="Pantau dan saring log kontrol aktuator"
+    />
 
-    <!-- Filter Bar -->
-    <div class="bg-white p-4 rounded-xl shadow-md mb-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Filter by Actuator -->
-        <div>
-          <label for="actuator-filter" class="block text-sm font-medium text-gray-700 mb-1"
-            >Saring berdasarkan Aktuator</label
-          >
-          <select
-            id="actuator-filter"
-            v-model="filters.actuatorId"
-            class="w-full p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
-          >
+    <AlertBox v-if="actuatorError" class="mb-4" :retry="fetchActuators">
+      {{ actuatorError }}
+    </AlertBox>
+
+    <div class="card mb-6">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="min-w-0">
+          <label for="actuator-filter" class="label">Aktuator</label>
+          <select id="actuator-filter" v-model="filters.actuatorId" class="input">
             <option value="">Semua Aktuator</option>
             <option v-for="actuator in actuators" :key="actuator.id" :value="actuator.id">
               {{ actuator.name }}
@@ -33,133 +21,73 @@
           </select>
         </div>
 
-        <div>
-          <label for="date-filter" class="block text-sm font-medium text-gray-700 mb-1"
-            >Saring berdasarkan Tanggal</label
-          >
+        <div class="min-w-0">
+          <label for="date-filter" class="label">Tanggal</label>
           <flat-pickr
             id="date-filter"
             v-model="dateRange"
             :config="flatpickrConfig"
             placeholder="Pilih rentang tanggal"
-            class="w-full p-2 bg-white border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
-          ></flat-pickr>
+            class="input"
+          />
         </div>
 
-        <div>
-          <label for="status-filter" class="block text-sm font-medium text-gray-700 mb-1"
-            >Saring berdasarkan Status</label
-          >
-          <select
-            id="status-filter"
-            v-model="filters.status"
-            class="w-full p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
-          >
+        <div class="min-w-0">
+          <label for="status-filter" class="label">Status</label>
+          <select id="status-filter" v-model="filters.status" class="input">
             <option value="">Semua Status</option>
             <option value="ON">ON</option>
             <option value="OFF">OFF</option>
           </select>
         </div>
       </div>
-    </div>
-
-    <!-- Page-level Error Display -->
-    <div
-      v-if="errorMessage"
-      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-      role="alert"
-    >
-      <span class="block sm:inline">{{ errorMessage }}</span>
-    </div>
-
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Waktu
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Aktuator
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Pemicu
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <!-- Loading State -->
-          <tr v-if="isLoading">
-            <td colspan="4" class="text-center py-10 text-gray-500">Memuat log...</td>
-          </tr>
-          <!-- No Data State -->
-          <tr v-else-if="logs.length === 0 && !errorMessage">
-            <td colspan="4" class="text-center py-10 text-gray-500">
-              Tidak ada log yang ditemukan.
-            </td>
-          </tr>
-          <!-- Data Rows -->
-          <tr v-for="log in logs" :key="log.id">
-            <td class="px-6 py-4 whitespace-nowrap">{{ formatTimestamp(log.createdAt) }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ log.actuator?.name ?? 'N/A' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span
-                :class="[
-                  'px-2 inline-flex text-xs leading-5 font-semibold rounded-full',
-                  log.action === 'ON' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800',
-                ]"
-              >
-                {{ log.action }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ log.triggeredBy ?? 'Sistem' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination Controls -->
-    <div class="flex justify-between items-center mt-4">
-      <span class="text-sm text-gray-700">
-        Menampilkan {{ pagination.from }} hingga {{ pagination.to }} dari
-        {{ pagination.total }} hasil
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
+      <div v-if="hasFilter" class="mt-4 flex justify-end">
+        <button type="button" class="btn btn-secondary" @click="resetFilters">Hapus filter</button>
       </div>
     </div>
+
+    <DataTable
+      :columns="['Waktu', 'Nama Aktuator', 'Aksi', 'Pemicu']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="logs.length === 0"
+      :empty-text="
+        hasFilter ? 'Tidak ada log yang cocok dengan filter.' : 'Tidak ada log yang ditemukan.'
+      "
+      :retry="fetchLogs"
+    >
+      <tr v-for="log in logs" :key="log.id">
+        <td data-label="Waktu" class="md:whitespace-nowrap">
+          {{ formatTimestamp(log.createdAt) }}
+        </td>
+        <td data-label="Nama Aktuator">{{ log.actuator?.name ?? 'N/A' }}</td>
+        <td data-label="Aksi">
+          <span :class="['badge', log.action === 'ON' ? 'badge-green' : 'badge-gray']">
+            {{ log.action }}
+          </span>
+        </td>
+        <td data-label="Pemicu">{{ log.triggeredBy ?? 'Sistem' }}</td>
+      </tr>
+    </DataTable>
+
+    <PaginationBar
+      v-if="pagination.total > 0 && !errorMessage"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    >
+      Menampilkan {{ pagination.from }} hingga {{ pagination.to }} dari {{ pagination.total }} hasil
+    </PaginationBar>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch, onUnmounted } from 'vue'
-// --- BARU --- Impor flatpickr
+import { ref, onMounted, watch, computed } from 'vue'
 import flatPickr from 'vue-flatpickr-component'
+import AlertBox from '@/components/ui/AlertBox.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
 import { apiFetch } from '@/lib/api'
 import 'flatpickr/dist/flatpickr.css'
 
@@ -168,9 +96,7 @@ const actuators = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 const dateRange = ref('')
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
+const actuatorError = ref('')
 
 const filters = ref({
   actuatorId: '',
@@ -195,25 +121,14 @@ const pagination = ref({
   to: 0,
 })
 
-// --- ERROR HANDLING ---
-const setPageError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    errorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    errorMessage.value = error.message
-  }
-  setTimeout(() => {
-    errorMessage.value = ''
-  }, 5000)
-}
-
 const fetchActuators = async () => {
+  actuatorError.value = ''
   try {
     const result = await apiFetch('/actuators')
     actuators.value = result.data
   } catch (error) {
     console.error('Gagal mengambil data aktuator:', error)
-    setPageError(error)
+    actuatorError.value = error.message
   }
 }
 
@@ -249,10 +164,19 @@ const fetchLogs = async () => {
       throw new Error('Menerima format data yang tidak terduga dari server.')
     }
   } catch (error) {
-    setPageError(error)
+    errorMessage.value = error.message
   } finally {
     isLoading.value = false
   }
+}
+
+const hasFilter = computed(() =>
+  Boolean(filters.value.actuatorId || filters.value.status || dateRange.value),
+)
+
+const resetFilters = () => {
+  dateRange.value = ''
+  filters.value = { actuatorId: '', status: '', startDate: '', endDate: '' }
 }
 
 const changePage = (page) => {
@@ -276,19 +200,6 @@ const formatTimestamp = (timestamp) => {
       hour12: false,
     })
     .replace(',', '')
-}
-
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
 }
 
 watch(
@@ -316,11 +227,5 @@ watch(dateRange, (newVal) => {
 onMounted(() => {
   fetchLogs()
   fetchActuators()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
 })
 </script>

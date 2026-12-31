@@ -1,220 +1,98 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Kelola Tanaman</h1>
-        <p class="text-gray-500">Tambah, ubah, atau hapus data master tanaman.</p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button
-          @click="openAddModal"
-          class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-        >
-          Tambah Tanaman Baru
-        </button>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-          <p class="text-gray-500">{{ currentDate }}</p>
-        </div>
-      </div>
-    </div>
+    <PageHeader title="Kelola Tanaman" subtitle="Tambah, ubah, atau hapus data master tanaman.">
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
+        Tambah Tanaman Baru
+      </button>
+    </PageHeader>
 
-    <!-- Data Table -->
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama Ilmiah
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Deskripsi
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="4" class="text-center py-10 text-gray-500">Memuat data tanaman...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="4" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="plants.length === 0">
-            <td colspan="4" class="text-center py-10 text-gray-500">
-              Tidak ada tanaman yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="plant in plants" :key="plant.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium">{{ plant.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap italic">{{ plant.scientificName }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600 max-w-sm truncate">
-              {{ plant.description }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(plant)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(plant)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="['Nama', 'Nama Ilmiah', 'Deskripsi', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="plants.length === 0"
+      empty-text="Belum ada tanaman. Tambahkan tanaman pertama untuk mulai mengatur parameternya."
+      :retry="fetchPlants"
+    >
+      <tr v-for="plant in plants" :key="plant.id">
+        <td data-label="Nama" class="font-medium text-gray-900">{{ plant.name }}</td>
+        <td data-label="Nama Ilmiah" class="italic">{{ plant.scientificName || '-' }}</td>
+        <td data-label="Deskripsi" class="text-gray-600 md:max-w-sm">
+          <span class="md:line-clamp-2" :title="plant.description">{{
+            plant.description || '-'
+          }}</span>
+        </td>
+        <td>
+          <RowActions
+            :name="plant.name"
+            @edit="openEditModal(plant)"
+            @delete="openDeleteModal(plant)"
+          />
+        </td>
+      </tr>
+    </DataTable>
 
-    <!-- Pagination Controls -->
-    <div class="flex justify-between items-center mt-4" v-if="pagination.lastPage > 1">
-      <span class="text-sm text-gray-700">
-        Menampilkan halaman {{ pagination.currentPage }} dari {{ pagination.lastPage }}
-      </span>
-      <div>
-        <button
-          @click="changePage(pagination.currentPage - 1)"
-          :disabled="pagination.currentPage <= 1"
-          class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Sebelumnya
-        </button>
-        <button
-          @click="changePage(pagination.currentPage + 1)"
-          :disabled="pagination.currentPage >= pagination.lastPage"
-          class="ml-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
-        >
-          Berikutnya
-        </button>
-      </div>
-    </div>
+    <PaginationBar
+      v-if="pagination.lastPage > 1"
+      :page="pagination.currentPage"
+      :last-page="pagination.lastPage"
+      @change="changePage"
+    />
 
-    <!-- Add/Edit Modal -->
-    <div
+    <AppModal
       v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :title="modalMode === 'add' ? 'Tambah Tanaman Baru' : 'Ubah Tanaman'"
+      :error="modalErrorMessage"
+      @close="closeModal"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Tanaman Baru' : 'Ubah Tanaman' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <form class="space-y-4" @submit.prevent="savePlant">
+        <div>
+          <label for="name" class="label">Nama Tanaman *</label>
+          <input id="name" v-model="currentPlant.name" type="text" class="input" required />
         </div>
-        <form @submit.prevent="savePlant">
-          <div class="mb-4">
-            <label for="name" class="block text-sm font-medium text-gray-700">Nama Tanaman *</label>
-            <input
-              type="text"
-              id="name"
-              v-model="currentPlant.name"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
-            />
-          </div>
-          <div class="mb-4">
-            <label for="scientificName" class="block text-sm font-medium text-gray-700"
-              >Nama Ilmiah</label
-            >
-            <input
-              type="text"
-              id="scientificName"
-              v-model="currentPlant.scientificName"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            />
-          </div>
-          <div class="mb-6">
-            <label for="description" class="block text-sm font-medium text-gray-700"
-              >Deskripsi</label
-            >
-            <textarea
-              id="description"
-              v-model="currentPlant.description"
-              rows="4"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-            ></textarea>
-          </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label for="scientificName" class="label">Nama Ilmiah</label>
+          <input
+            id="scientificName"
+            v-model="currentPlant.scientificName"
+            type="text"
+            class="input"
+          />
+        </div>
+        <div>
+          <label for="description" class="label">Deskripsi</label>
+          <textarea id="description" v-model="currentPlant.description" rows="4" class="input" />
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <!-- Delete Confirmation Modal -->
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deletePlant"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus tanaman "{{ plantToDelete?.name }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deletePlant"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus tanaman "{{ plantToDelete?.name }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PaginationBar from '@/components/ui/PaginationBar.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const plants = ref([])
@@ -237,11 +115,6 @@ const modalMode = ref('add')
 const currentPlant = ref({})
 const plantToDelete = ref(null)
 
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- DATA FETCHING ---
 const fetchPlants = async () => {
   isLoading.value = true
@@ -253,6 +126,11 @@ const fetchPlants = async () => {
 
   try {
     const result = await apiFetch(`/plants?${params.toString()}`)
+    // The last row of the last page was deleted
+    if (result.page > result.lastPage && result.lastPage > 0) {
+      pagination.value.currentPage = result.lastPage
+      return await fetchPlants()
+    }
     plants.value = result.data
     pagination.value.lastPage = result.lastPage
     pagination.value.currentPage = result.page
@@ -261,18 +139,6 @@ const fetchPlants = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- CRUD OPERATIONS ---
@@ -292,6 +158,7 @@ const savePlant = async () => {
   try {
     const result = await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Tanaman "${payload.name}" berhasil disimpan.`)
 
     if (isEditing) {
       fetchPlants()
@@ -300,7 +167,7 @@ const savePlant = async () => {
       router.push({ name: 'admin-growth-parameters', query: { newPlantId } })
     }
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -313,9 +180,10 @@ const deletePlant = async () => {
   try {
     await apiFetch(`/plants/${plantToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Tanaman "${plantToDelete.value.name}" berhasil dihapus.`)
     fetchPlants()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -353,28 +221,6 @@ const changePage = (page) => {
   }
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchPlants()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchPlants)
 </script>

@@ -1,97 +1,56 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Pemeriksaan Kesehatan Perangkat</h1>
-        <p class="text-gray-500">Periksa status sensor dan aktuator secara manual.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
+    <PageHeader
+      title="Pemeriksaan Kesehatan Perangkat"
+      subtitle="Periksa status sensor dan aktuator secara manual."
+    />
+
+    <div v-if="isLoading" class="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-busy="true">
+      <span class="sr-only">Memuat perangkat...</span>
+      <div v-for="card in 2" :key="card" class="card space-y-4">
+        <div v-for="row in 4" :key="row" class="skeleton h-10 w-full" />
       </div>
     </div>
+    <AlertBox v-else-if="errorMessage" :retry="fetchDevices">{{ errorMessage }}</AlertBox>
 
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat perangkat...</div>
-    <div
-      v-if="errorMessage"
-      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-      role="alert"
-    >
-      <span class="block sm:inline">{{ errorMessage }}</span>
-    </div>
-
-    <!-- Devices Grid -->
-    <div v-if="!isLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      <!-- Sensors Card -->
-      <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 border-b pb-2 mb-4">Sensor</h2>
-        <ul class="space-y-4 max-h-96 overflow-y-auto">
-          <li
-            v-for="sensor in sensors"
-            :key="sensor.id"
-            class="flex justify-between items-center p-2 rounded-lg hover:bg-gray-50"
-          >
-            <div>
-              <p class="font-semibold text-gray-900">{{ sensor.name }}</p>
-              <p class="text-sm text-gray-500">{{ sensor.publicName }}</p>
+    <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section v-for="group in groups" :key="group.type" class="card min-w-0">
+        <h2 class="card-title mb-2">{{ group.title }}</h2>
+        <p v-if="group.devices.length === 0" class="empty">{{ group.emptyText }}</p>
+        <ul v-else class="divide-y divide-gray-200">
+          <li v-for="device in group.devices" :key="device.id" class="py-3">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div class="min-w-0 flex-1 basis-40 break-words">
+                <p class="font-semibold text-gray-900">{{ device.name }}</p>
+                <p class="text-sm text-gray-600">{{ group.detail(device) }}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span :class="['badge', getStatusClass(device.status)]">
+                  {{ statusText(device.status) }}
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  :disabled="device.status === 'Memeriksa...'"
+                  :aria-label="`Periksa ${device.name}`"
+                  @click="checkDevice(group.type, device)"
+                >
+                  Periksa
+                </button>
+              </div>
             </div>
-            <div class="flex items-center space-x-4">
-              <span
-                :class="getStatusClass(sensor.status)"
-                class="px-3 py-1 text-xs font-semibold rounded-full"
-              >
-                {{ sensor.status }}
-              </span>
-              <button
-                @click="checkDevice('sensor', sensor)"
-                :disabled="sensor.status === 'Memeriksa...'"
-                class="px-4 py-2 text-sm font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
-              >
-                Periksa
-              </button>
-            </div>
+            <AlertBox v-if="device.errorMessage" class="mt-2">{{ device.errorMessage }}</AlertBox>
           </li>
         </ul>
-      </div>
-
-      <!-- Actuators Card -->
-      <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 border-b pb-2 mb-4">Aktuator</h2>
-        <ul class="space-y-4 max-h-96 overflow-y-auto">
-          <li
-            v-for="actuator in actuators"
-            :key="actuator.id"
-            class="flex justify-between items-center p-2 rounded-lg hover:bg-gray-50"
-          >
-            <div>
-              <p class="font-semibold text-gray-900">{{ actuator.name }}</p>
-              <p class="text-sm text-gray-500">Pin: {{ actuator.relayPin }}</p>
-            </div>
-            <div class="flex items-center space-x-4">
-              <span
-                :class="getStatusClass(actuator.status)"
-                class="px-3 py-1 text-xs font-semibold rounded-full"
-              >
-                {{ actuator.status }}
-              </span>
-              <button
-                @click="checkDevice('actuator', actuator)"
-                :disabled="actuator.status === 'Memeriksa...'"
-                class="px-4 py-2 text-sm font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
-              >
-                Periksa
-              </button>
-            </div>
-          </li>
-        </ul>
-      </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import AlertBox from '@/components/ui/AlertBox.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
@@ -100,11 +59,22 @@ const actuators = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
+const groups = computed(() => [
+  {
+    type: 'sensor',
+    title: 'Sensor',
+    emptyText: 'Belum ada sensor.',
+    devices: sensors.value,
+    detail: (sensor) => sensor.publicName,
+  },
+  {
+    type: 'actuator',
+    title: 'Aktuator',
+    emptyText: 'Belum ada aktuator.',
+    devices: actuators.value,
+    detail: (actuator) => `Pin: ${actuator.relayPin}`,
+  },
+])
 
 // --- DATA FETCHING ---
 const fetchDevices = async () => {
@@ -129,7 +99,6 @@ const fetchDevices = async () => {
     }))
   } catch (error) {
     errorMessage.value = `Gagal memuat perangkat: ${error.message}`
-    setTimeout(() => (errorMessage.value = ''), 5000)
   } finally {
     isLoading.value = false
   }
@@ -138,6 +107,7 @@ const fetchDevices = async () => {
 // --- DEVICE CHECK LOGIC ---
 const checkDevice = async (type, device) => {
   device.status = 'Memeriksa...'
+  device.errorMessage = ''
   try {
     const result = await apiFetch(`/device-healths`, {
       method: 'POST',
@@ -154,51 +124,30 @@ const checkDevice = async (type, device) => {
     // Saat perangkat tidak menjawab, backend mengirim status 'offline' di body error
     device.status = error.body?.status || 'Error'
     if (!error.body?.status) {
-      errorMessage.value = error.message
-      setTimeout(() => (errorMessage.value = ''), 5000)
+      device.errorMessage = error.message
     }
     console.error(`Gagal memeriksa ${device.type} ${device.name}:`, error.message)
   }
 }
 
 // --- HELPERS ---
+const statusText = (status) => ({ online: 'Online', offline: 'Offline' })[status] ?? status
+
 const getStatusClass = (status) => {
   switch (status) {
     case 'online':
-      return 'bg-green-100 text-green-800' // Sesuaikan dengan respons backend (lowercase)
+      return 'badge-green' // Sesuaikan dengan respons backend (lowercase)
     case 'offline':
-      return 'bg-red-100 text-red-800' // Sesuaikan dengan respons backend (lowercase)
+      return 'badge-red' // Sesuaikan dengan respons backend (lowercase)
     case 'Error':
-      return 'bg-red-100 text-red-800'
+      return 'badge-red'
     case 'Memeriksa...':
-      return 'bg-yellow-100 text-yellow-800 animate-pulse'
+      return 'badge-yellow'
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'badge-gray'
   }
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-// --- LIFECYCLE HOOKS ---
-onMounted(() => {
-  fetchDevices()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+// --- LIFECYCLE ---
+onMounted(fetchDevices)
 </script>

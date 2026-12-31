@@ -1,148 +1,70 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Parameter Pertumbuhan Tanaman</h1>
-        <p class="text-gray-500">Kelola parameter pertumbuhan ideal untuk setiap tanaman dan fase.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
+    <PageHeader
+      title="Parameter Pertumbuhan Tanaman"
+      subtitle="Kelola parameter pertumbuhan ideal untuk setiap tanaman dan fase."
+    />
 
-    <!-- Plant Filter -->
     <div class="mb-6">
-      <label for="plant-filter" class="block text-sm font-medium text-gray-700 mb-1"
-        >Pilih Tanaman untuk Dikelola</label
-      >
+      <label for="plant-filter" class="label">Pilih Tanaman untuk Dikelola</label>
       <select
         id="plant-filter"
         v-model="selectedPlantId"
-        class="w-full md:w-1/3 p-2 border border-gray-300 rounded-lg focus:ring-brand-primary focus:border-brand-primary"
+        class="input md:w-1/3"
+        :disabled="Object.values(isSaving).some(Boolean)"
       >
         <option :value="null" disabled>-- Silakan pilih tanaman --</option>
         <option v-for="plant in plants" :key="plant.id" :value="plant.id">{{ plant.name }}</option>
       </select>
     </div>
 
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat parameter...</div>
-    <div v-else-if="errorMessage" class="text-center py-20 text-red-500">{{ errorMessage }}</div>
-    <div v-else-if="!selectedPlantId" class="text-center py-20 text-gray-500">
-      Silakan pilih tanaman untuk melihat parameternya.
+    <div v-if="isLoading" class="card space-y-3" aria-busy="true">
+      <span class="sr-only">Memuat parameter...</span>
+      <div v-for="row in 4" :key="row" class="skeleton h-10 w-full" />
     </div>
+    <AlertBox v-else-if="errorMessage" :retry="fetchInitialData">{{ errorMessage }}</AlertBox>
+    <p v-else-if="!selectedPlantId" class="empty">
+      Belum ada tanaman. Tambahkan tanaman terlebih dahulu.
+    </p>
 
-    <!-- Parameters Form -->
-    <div v-else class="space-y-8">
-      <!-- Global Message Display for this page -->
-      <div
-        v-if="formMessage"
-        :class="[
-          'px-4 py-3 rounded-lg relative',
-          formMessageType === 'success' ? 'bg-green-100 border border-green-400 text-green-700' : 'bg-red-100 border border-red-400 text-red-700'
-        ]"
-        role="alert"
-      >
-        <span class="block sm:inline">{{ formMessage }}</span>
-      </div>
+    <div v-else class="space-y-6">
       <form
         v-for="stage in growthStages"
         :key="stage.id"
-        @submit.prevent="saveParameters(stage.id)"
-        class="bg-white p-6 rounded-xl shadow-md"
+        class="card"
+        @submit.prevent="saveParameters(stage)"
       >
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Fase {{ stage.name }}</h2>
+        <h2 class="card-title mb-4">Fase {{ stage.name }}</h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          <!-- Age Range -->
-          <div class="col-span-1 md:col-span-2 lg:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Rentang Umur (hari)</label>
-            <div class="flex items-center space-x-2 mt-1">
+        <AlertBox v-if="stageErrors[stage.id]" class="mb-4">{{ stageErrors[stage.id] }}</AlertBox>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <fieldset v-for="range in RANGES" :key="range.min" class="min-w-0">
+            <legend class="label">{{ range.legend }}</legend>
+            <div class="flex items-center gap-2">
               <input
+                v-model="editableParameters[stage.id][range.min]"
                 type="number"
-                v-model="editableParameters[stage.id].minAge"
-                class="w-full p-2 border border-gray-300 rounded-lg"
+                :step="range.step"
+                class="input min-w-0"
                 placeholder="Min"
+                :aria-label="`${range.name} minimum fase ${stage.name}`"
               />
-              <span>-</span>
+              <span aria-hidden="true">-</span>
               <input
+                v-model="editableParameters[stage.id][range.max]"
                 type="number"
-                v-model="editableParameters[stage.id].maxAge"
-                class="w-full p-2 border border-gray-300 rounded-lg"
+                :step="range.step"
+                class="input min-w-0"
                 placeholder="Maks"
+                :aria-label="`${range.name} maksimum fase ${stage.name}`"
               />
             </div>
-          </div>
-
-          <!-- Soil EC -->
-          <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">EC Tanah (ppm)</label>
-            <div class="flex items-center space-x-2 mt-1">
-              <input
-                type="number"
-                v-model="editableParameters[stage.id].minSoilEc"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Min"
-              />
-              <span>-</span>
-              <input
-                type="number"
-                v-model="editableParameters[stage.id].maxSoilEc"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Maks"
-              />
-            </div>
-          </div>
-
-          <!-- Soil Humidity -->
-          <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">Kelembapan Tanah (%)</label>
-            <div class="flex items-center space-x-2 mt-1">
-              <input
-                type="number"
-                v-model="editableParameters[stage.id].minSoilHumidity"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Min"
-              />
-              <span>-</span>
-              <input
-                type="number"
-                v-model="editableParameters[stage.id].maxSoilHumidity"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Maks"
-              />
-            </div>
-          </div>
-
-          <div class="col-span-1 md:col-span-1">
-            <label class="block text-sm font-medium text-gray-700">pH Tanah</label>
-            <div class="flex items-center space-x-2 mt-1">
-              <input
-                type="number"
-                step="0.1"
-                v-model="editableParameters[stage.id].minPh"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Min"
-              />
-              <span>-</span>
-              <input
-                type="number"
-                step="0.1"
-                v-model="editableParameters[stage.id].maxPh"
-                class="w-full p-2 border border-gray-300 rounded-lg"
-                placeholder="Maks"
-              />
-            </div>
-          </div>
+          </fieldset>
         </div>
 
-        <div class="flex justify-end mt-6">
-          <button
-            type="submit"
-            class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-            :disabled="isSaving[stage.id]"
-          >
+        <div class="mt-6 flex justify-end">
+          <button type="submit" class="btn btn-primary" :disabled="isSaving[stage.id]">
             {{ isSaving[stage.id] ? 'Menyimpan...' : `Simpan Parameter ${stage.name}` }}
           </button>
         </div>
@@ -152,9 +74,24 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import AlertBox from '@/components/ui/AlertBox.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
+
+const RANGES = [
+  { legend: 'Rentang Umur (hari)', name: 'Umur', min: 'minAge', max: 'maxAge' },
+  { legend: 'EC Tanah (ppm)', name: 'EC tanah', min: 'minSoilEc', max: 'maxSoilEc' },
+  {
+    legend: 'Kelembapan Tanah (%)',
+    name: 'Kelembapan tanah',
+    min: 'minSoilHumidity',
+    max: 'maxSoilHumidity',
+  },
+  { legend: 'pH Tanah', name: 'pH tanah', min: 'minPh', max: 'maxPh', step: '0.1' },
+]
 
 // --- STATE MANAGEMENT ---
 const plants = ref([])
@@ -166,14 +103,8 @@ const route = useRoute()
 const isLoading = ref(true)
 const isSaving = ref({})
 const errorMessage = ref('')
-const formMessage = ref('')
-const formMessageType = ref('error')
+const stageErrors = ref({})
 const selectedPlantId = ref(null)
-
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
 
 // --- DATA FETCHING ---
 const fetchInitialData = async () => {
@@ -189,6 +120,9 @@ const fetchInitialData = async () => {
     plants.value = plantsResult.data
     growthStages.value = stagesResult.data
     allParameters.value = paramsResult.data
+
+    const newPlantId = parseInt(route.query.newPlantId, 10)
+    selectedPlantId.value = newPlantId || plants.value[0]?.id || null
   } catch (error) {
     errorMessage.value = error.message
   } finally {
@@ -198,6 +132,7 @@ const fetchInitialData = async () => {
 
 // --- DATA PREPARATION ---
 const prepareEditableData = () => {
+  stageErrors.value = {}
   if (!selectedPlantId.value) {
     editableParameters.value = {}
     return
@@ -226,20 +161,11 @@ const prepareEditableData = () => {
   editableParameters.value = newEditableParams
 }
 
-// --- MESSAGE HANDLING ---
-const setFormMessage = (message, type = 'error') => {
-    formMessage.value = message;
-    formMessageType.value = type;
-    setTimeout(() => {
-        formMessage.value = '';
-    }, 5000);
-}
-
 // --- CRUD OPERATIONS ---
-const saveParameters = async (stageId) => {
-  isSaving.value[stageId] = true
-  formMessage.value = ''
-  const paramsToSave = editableParameters.value[stageId]
+const saveParameters = async (stage) => {
+  isSaving.value[stage.id] = true
+  stageErrors.value[stage.id] = ''
+  const paramsToSave = editableParameters.value[stage.id]
 
   const isEditing = !!paramsToSave.id
   const endpoint = isEditing
@@ -259,54 +185,24 @@ const saveParameters = async (stageId) => {
     minPh: paramsToSave.minPh,
     maxPh: paramsToSave.maxPh,
   }
-  console.log('Menyimpan parameter dengan payload:', payload)
 
   try {
-    await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
-    setFormMessage(`Parameter untuk fase ${growthStages.value.find((s) => s.id === stageId).name} berhasil disimpan!`, 'success')
-    await fetchInitialData()
-    prepareEditableData()
+    const result = await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
+    // Take over only this phase: a refetch would discard what is typed in the other phases
+    const saved = { ...payload, ...result.data }
+    Object.assign(paramsToSave, saved)
+    allParameters.value = [...allParameters.value.filter((p) => p.id !== saved.id), saved]
+    const plantName = plants.value.find((p) => p.id === saved.plantId)?.name
+    toast(`Parameter fase ${stage.name}${plantName ? ` "${plantName}"` : ''} berhasil disimpan.`)
   } catch (error) {
-    if (error.errors && Array.isArray(error.errors)) {
-      setFormMessage(error.errors.map(e => e.message).join('; '));
-    } else {
-      setFormMessage(error.message);
-    }
+    stageErrors.value[stage.id] = error.message
   } finally {
-    isSaving.value[stageId] = false
+    isSaving.value[stage.id] = false
   }
-}
-
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
 }
 
 // --- LIFECYCLE & WATCHERS ---
-onMounted(async () => {
-  await fetchInitialData()
-
-  const newPlantId = route.query.newPlantId
-  if (newPlantId) {
-    selectedPlantId.value = parseInt(newPlantId, 10)
-  }
-
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchInitialData)
 
 watch(selectedPlantId, prepareEditableData)
 </script>

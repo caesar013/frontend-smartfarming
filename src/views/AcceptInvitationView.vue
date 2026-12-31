@@ -1,202 +1,87 @@
 <template>
-  <div class="relative min-h-screen bg-gray-100">
-    <img
-      src="@/assets/login.jpg"
-      alt="Latar Belakang"
-      class="absolute inset-0 w-full h-full object-cover"
-    />
-    <div
-      class="absolute inset-y-0 right-0 w-full md:w-1/2 lg:w-2/5 bg-white flex flex-col justify-center p-8 sm:p-12 shadow-2xl"
-    >
-      <div class="w-full max-w-md mx-auto">
-        <div class="text-left mb-10">
-          <h1 class="text-3xl lg:text-4xl font-bold text-gray-800">Atur Kata Sandi Anda</h1>
-          <p class="text-gray-500 mt-2">
-            Selamat datang! Silakan buat kata sandi untuk mengaktifkan akun Anda.
-          </p>
-        </div>
+  <AuthLayout
+    title="Atur Kata Sandi Anda"
+    subtitle="Selamat datang! Silakan buat kata sandi untuk mengaktifkan akun Anda."
+    :error-message="errorMessage"
+    :success-message="successMessage"
+    hide-login-link
+  >
+    <!-- Loading State -->
+    <p v-if="isLoading" class="mb-4 text-center text-gray-600" role="status">
+      Memvalidasi token dan mengatur kata sandi...
+    </p>
 
-        <!-- Loading State -->
-        <div v-if="isLoading" class="text-center">
-          <p class="text-gray-500">Memvalidasi token dan mengatur kata sandi...</p>
-        </div>
-
-        <!-- Error/Success Message Display -->
-        <div
-          v-if="message"
-          :class="[
-            'p-4 rounded-lg mb-4 text-center',
-            messageType === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700',
-          ]"
-        >
-          {{ message }}
-        </div>
-
-        <form @submit.prevent="setPassword" v-if="!isSuccess">
-          <div class="mb-4 relative">
-            <label for="password" class="block text-sm font-medium text-gray-700 mb-1"
-              >Kata Sandi</label
-            >
-            <input
-              :type="showPassword ? 'text' : 'password'"
-              minlength="8"
-              id="password"
-              v-model="passwordForm.password"
-              placeholder="Masukkan kata sandi baru Anda"
-              class="password-input appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
-              required
-            />
-            <button
-              type="button"
-              @click="showPassword = !showPassword"
-              class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 top-6"
-            >
-              <svg
-                v-if="showPassword"
-                class="h-6 w-6 text-gray-500"
-                fill="none"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                <path
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                ></path>
-              </svg>
-              <svg
-                v-else
-                class="h-6 w-6 text-gray-500"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243"
-                />
-              </svg>
-            </button>
-          </div>
-          <div class="mb-6 relative">
-            <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1"
-              >Konfirmasi Kata Sandi</label
-            >
-            <input
-              :type="showConfirmPassword ? 'text' : 'password'"
-              id="password_confirmation"
-              v-model="passwordForm.password_confirmation"
-              placeholder="Konfirmasi kata sandi baru Anda"
-              class="password-input appearance-none border-2 border-gray-200 rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:bg-white focus:border-brand-primary"
-              required
-            />
-            <button
-              type="button"
-              @click="showConfirmPassword = !showConfirmPassword"
-              class="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 top-6"
-            >
-              <svg
-                v-if="showConfirmPassword"
-                class="h-6 w-6 text-gray-500"
-                fill="none"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                <path
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                ></path>
-              </svg>
-              <svg
-                v-else
-                class="h-6 w-6 text-gray-500"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243l-4.243-4.243"
-                />
-              </svg>
-            </button>
-          </div>
-
-          <div class="flex flex-col items-center">
-            <button
-              type="submit"
-              :disabled="isLoading || !token"
-              class="bg-brand-primary hover:bg-opacity-90 text-white font-bold py-3 px-6 rounded-lg w-full focus:outline-none focus:shadow-outline transition duration-300 disabled:bg-gray-400"
-            >
-              Atur Kata Sandi & Aktifkan Akun
-            </button>
-          </div>
-        </form>
-
-        <div v-if="isSuccess" class="text-center mt-6">
-          <RouterLink to="/login" class="font-bold text-brand-primary hover:underline">
-            Lanjutkan ke Halaman Login
-          </RouterLink>
-        </div>
+    <form v-if="!successMessage" @submit.prevent="setPassword">
+      <div class="mb-4">
+        <label for="password" class="label">Kata Sandi</label>
+        <PasswordInput
+          id="password"
+          v-model="passwordForm.password"
+          placeholder="Masukkan kata sandi baru Anda"
+          autocomplete="new-password"
+          minlength="8"
+          aria-describedby="passwordHint"
+          required
+        />
+        <p id="passwordHint" class="hint">Minimal 8 karakter.</p>
       </div>
+      <div class="mb-6">
+        <label for="password_confirmation" class="label">Konfirmasi Kata Sandi</label>
+        <PasswordInput
+          id="password_confirmation"
+          v-model="passwordForm.password_confirmation"
+          placeholder="Konfirmasi kata sandi baru Anda"
+          autocomplete="new-password"
+          :aria-invalid="mismatch"
+          :aria-describedby="mismatch ? 'confirmationError' : undefined"
+          required
+        />
+        <p v-if="mismatch" id="confirmationError" class="mt-1 text-sm text-red-700" role="alert">
+          Kata sandi tidak cocok.
+        </p>
+      </div>
+
+      <button type="submit" :disabled="isLoading || !token" class="btn btn-primary w-full">
+        {{ isLoading ? 'Memproses...' : 'Atur Kata Sandi & Aktifkan Akun' }}
+      </button>
+    </form>
+
+    <div v-else class="mt-6 text-center">
+      <RouterLink to="/login" class="font-bold text-brand-primary hover:underline">
+        Lanjutkan ke Halaman Login
+      </RouterLink>
     </div>
-  </div>
+  </AuthLayout>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
+import AuthLayout from '@/layouts/AuthLayout.vue'
+import PasswordInput from '@/components/ui/PasswordInput.vue'
 import { apiFetch } from '@/lib/api'
 
 // --- STATE MANAGEMENT ---
 const route = useRoute()
 
 const isLoading = ref(false)
-const message = ref('')
-const messageType = ref('')
-const isSuccess = ref(false)
+const errorMessage = ref('')
+const successMessage = ref('')
+const mismatch = ref(false)
 const token = ref(null)
 
 const passwordForm = ref({
   password: '',
   password_confirmation: '',
 })
-const showPassword = ref(false)
-const showConfirmPassword = ref(false)
-
-// --- ERROR HANDLING ---
-const setFormError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    message.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    message.value = error.message
-  }
-  messageType.value = 'error'
-  setTimeout(() => {
-    message.value = ''
-    messageType.value = ''
-  }, 5000)
-}
 
 // --- LOGIC ---
 const setPassword = async () => {
-  if (passwordForm.value.password !== passwordForm.value.password_confirmation) {
-    setFormError({ message: 'Kata sandi tidak cocok.' })
-    return
-  }
+  errorMessage.value = ''
+  mismatch.value = passwordForm.value.password !== passwordForm.value.password_confirmation
+  if (mismatch.value) return
 
   isLoading.value = true
-  message.value = ''
-  messageType.value = ''
 
   try {
     const payload = {
@@ -209,11 +94,9 @@ const setPassword = async () => {
       body: JSON.stringify(payload),
     })
 
-    message.value = 'Akun Anda telah berhasil diaktifkan! Anda sekarang dapat login.'
-    messageType.value = 'success'
-    isSuccess.value = true
+    successMessage.value = 'Akun Anda telah berhasil diaktifkan! Anda sekarang dapat login.'
   } catch (error) {
-    setFormError(error)
+    errorMessage.value = error.message
   } finally {
     isLoading.value = false
   }
@@ -225,20 +108,8 @@ onMounted(() => {
   if (urlToken) {
     token.value = urlToken
   } else {
-    message.value =
+    errorMessage.value =
       'Token undangan tidak ada atau tidak valid. Silakan periksa tautan di email Anda.'
-    messageType.value = 'error'
   }
 })
 </script>
-
-<style scoped>
-.password-input::-ms-reveal,
-.password-input::-ms-clear {
-  display: none;
-}
-.password-input::-webkit-reveal,
-.password-input::-webkit-clear-button {
-  display: none !important;
-}
-</style>

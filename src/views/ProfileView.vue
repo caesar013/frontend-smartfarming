@@ -1,86 +1,67 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Profil</h1>
-        <p class="text-gray-500">Perbarui informasi profil dan kelola kata sandi Anda.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
+    <PageHeader
+      title="Manajemen Profil"
+      subtitle="Perbarui informasi profil dan kelola kata sandi Anda."
+    />
 
     <!-- Loading / Error States -->
-    <div v-if="isLoading" class="text-center py-20 text-gray-500">Memuat profil...</div>
-    <div
-      v-else-if="pageErrorMessage"
-      class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
-      role="alert"
-    >
-      <p class="font-bold">Kesalahan</p>
-      <p>{{ pageErrorMessage }}</p>
+    <div v-if="isLoading" class="grid gap-6 lg:grid-cols-2" role="status">
+      <span class="sr-only">Memuat profil...</span>
+      <div v-for="card in 2" :key="card" class="card space-y-4">
+        <div class="skeleton h-6 w-40" />
+        <div v-for="field in 3" :key="field" class="skeleton h-10" />
+      </div>
     </div>
+    <AlertBox v-else-if="pageErrorMessage" :retry="fetchProfile">{{ pageErrorMessage }}</AlertBox>
 
     <!-- Profile Forms Grid -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <!-- Profile Information Card -->
-      <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Informasi Profil</h2>
-        <div
-          v-if="profileError"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ profileError }}</span>
-        </div>
+      <div class="card min-w-0">
+        <h2 class="card-title mb-4">Informasi Profil</h2>
+        <AlertBox v-if="profileError" class="mb-4">{{ profileError }}</AlertBox>
         <form @submit.prevent="updateProfile">
           <div class="mb-4">
-            <label for="fullname" class="block text-sm font-medium text-gray-700"
-              >Nama Lengkap</label
-            >
+            <label for="fullname" class="label">Nama Lengkap</label>
             <input
               type="text"
               id="fullname"
               v-model="profile.fullname"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="name"
+              class="input"
             />
           </div>
           <div class="mb-4">
-            <label for="username" class="block text-sm font-medium text-gray-700"
-              >Nama Pengguna</label
-            >
+            <label for="username" class="label">Nama Pengguna</label>
             <input
               type="text"
               id="username"
               v-model="profile.username"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="username"
+              class="input"
             />
           </div>
           <div class="mb-6">
-            <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+            <label for="email" class="label">Email</label>
             <input
               type="email"
               id="email"
               v-model="profile.email"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="email"
+              class="input"
             />
           </div>
           <div v-if="emailChanged" class="mb-6">
-            <label for="emailPassword" class="block text-sm font-medium text-gray-700"
-              >Kata Sandi Saat Ini</label
-            >
-            <input
-              type="password"
+            <label for="emailPassword" class="label">Kata Sandi Saat Ini</label>
+            <PasswordInput
               id="emailPassword"
               v-model="emailPassword"
               autocomplete="current-password"
               aria-describedby="emailPasswordHint"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
               required
             />
-            <p id="emailPasswordHint" class="mt-1 text-sm text-gray-500">
+            <p id="emailPasswordHint" class="hint">
               Diperlukan untuk mengganti email. Belum punya kata sandi?
               <RouterLink to="/forgot-password" class="font-bold hover:text-brand-primary"
                 >Buat di sini</RouterLink
@@ -91,7 +72,7 @@
             <button
               type="submit"
               :disabled="isSavingProfile"
-              class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
+              class="btn btn-primary w-full sm:w-auto"
             >
               {{ isSavingProfile ? 'Menyimpan...' : 'Simpan Profil' }}
             </button>
@@ -100,58 +81,55 @@
       </div>
 
       <!-- Change Password Card -->
-      <div class="bg-white p-6 rounded-xl shadow-md">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Ubah Kata Sandi</h2>
-        <div
-          v-if="passwordError"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ passwordError }}</span>
-        </div>
+      <div class="card min-w-0">
+        <h2 class="card-title mb-4">Ubah Kata Sandi</h2>
+        <AlertBox v-if="passwordError" class="mb-4">{{ passwordError }}</AlertBox>
         <form @submit.prevent="changePassword">
           <div class="mb-4">
-            <label for="currentPassword" class="block text-sm font-medium text-gray-700"
-              >Kata Sandi Saat Ini</label
-            >
-            <input
-              type="password"
+            <label for="currentPassword" class="label">Kata Sandi Saat Ini</label>
+            <PasswordInput
               id="currentPassword"
               v-model="passwordForm.currentPassword"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="current-password"
               required
             />
           </div>
           <div class="mb-4">
-            <label for="newPassword" class="block text-sm font-medium text-gray-700"
-              >Kata Sandi Baru</label
-            >
-            <input
-              type="password"
+            <label for="newPassword" class="label">Kata Sandi Baru</label>
+            <PasswordInput
               id="newPassword"
-              minlength="8"
               v-model="passwordForm.newPassword"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="new-password"
+              minlength="8"
+              aria-describedby="newPasswordHint"
               required
             />
+            <p id="newPasswordHint" class="hint">Minimal 8 karakter.</p>
           </div>
           <div class="mb-6">
-            <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700"
-              >Konfirmasi Kata Sandi Baru</label
-            >
-            <input
-              type="password"
+            <label for="confirmNewPassword" class="label">Konfirmasi Kata Sandi Baru</label>
+            <PasswordInput
               id="confirmNewPassword"
               v-model="passwordForm.confirmNewPassword"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
+              autocomplete="new-password"
+              :aria-invalid="mismatch"
+              :aria-describedby="mismatch ? 'confirmationError' : undefined"
               required
             />
+            <p
+              v-if="mismatch"
+              id="confirmationError"
+              class="mt-1 text-sm text-red-700"
+              role="alert"
+            >
+              Kata sandi baru tidak cocok.
+            </p>
           </div>
           <div class="flex justify-end">
             <button
               type="submit"
               :disabled="isSavingPassword"
-              class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90 disabled:bg-gray-400"
+              class="btn btn-primary w-full sm:w-auto"
             >
               {{ isSavingPassword ? 'Menyimpan...' : 'Ubah Kata Sandi' }}
             </button>
@@ -163,9 +141,13 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
+import AlertBox from '@/components/ui/AlertBox.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import PasswordInput from '@/components/ui/PasswordInput.vue'
 import { request } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const isLoading = ref(true)
@@ -174,16 +156,12 @@ const isSavingPassword = ref(false)
 const pageErrorMessage = ref('')
 const profileError = ref('')
 const passwordError = ref('')
+const mismatch = ref(false)
 const originalProfile = ref({})
 const profile = ref({ fullname: '', username: '', email: '' })
 const emailPassword = ref('')
 const emailChanged = computed(() => profile.value.email !== originalProfile.value.email)
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmNewPassword: '' })
-
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
 
 // --- DATA FETCHING ---
 const fetchProfile = async () => {
@@ -208,28 +186,6 @@ const fetchProfile = async () => {
   }
 }
 
-// --- ERROR HANDLING ---
-const setFormError = (error, type) => {
-  let errorMessage
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    errorMessage = error.errors.map((e) => e.message).join('; ')
-  } else {
-    errorMessage = error.message
-  }
-
-  if (type === 'profile') {
-    profileError.value = errorMessage
-    setTimeout(() => {
-      profileError.value = ''
-    }, 5000)
-  } else if (type === 'password') {
-    passwordError.value = errorMessage
-    setTimeout(() => {
-      passwordError.value = ''
-    }, 5000)
-  }
-}
-
 // --- PROFILE UPDATE ---
 const updateProfile = async () => {
   isSavingProfile.value = true
@@ -245,7 +201,7 @@ const updateProfile = async () => {
   }
 
   if (Object.keys(payload).length === 0) {
-    alert('Tidak ada perubahan untuk disimpan.')
+    toast('Tidak ada perubahan untuk disimpan.', 'error')
     isSavingProfile.value = false
     return
   }
@@ -258,9 +214,9 @@ const updateProfile = async () => {
     originalProfile.value = { ...result.profile }
     profile.value = { ...result.profile }
     emailPassword.value = ''
-    alert('Profil berhasil diperbarui!')
+    toast('Profil berhasil diperbarui!')
   } catch (error) {
-    setFormError(error, 'profile')
+    profileError.value = error.message
   } finally {
     isSavingProfile.value = false
   }
@@ -268,48 +224,24 @@ const updateProfile = async () => {
 
 // --- PASSWORD CHANGE ---
 const changePassword = async () => {
-  if (passwordForm.value.newPassword !== passwordForm.value.confirmNewPassword) {
-    setFormError({ message: 'Kata sandi baru tidak cocok.' }, 'password')
-    return
-  }
-  isSavingPassword.value = true
   passwordError.value = ''
+  mismatch.value = passwordForm.value.newPassword !== passwordForm.value.confirmNewPassword
+  if (mismatch.value) return
+  isSavingPassword.value = true
   try {
     await request('/api/profiles/change-password', {
       method: 'POST',
       body: JSON.stringify(passwordForm.value),
     })
-    alert('Kata sandi berhasil diubah!')
+    toast('Kata sandi berhasil diubah!')
     passwordForm.value = { currentPassword: '', newPassword: '', confirmNewPassword: '' }
   } catch (error) {
-    setFormError(error, 'password')
+    passwordError.value = error.message
   } finally {
     isSavingPassword.value = false
   }
 }
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchProfile()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => {
-  clearInterval(timeInterval)
-})
+onMounted(fetchProfile)
 </script>

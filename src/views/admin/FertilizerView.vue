@@ -1,213 +1,105 @@
 <template>
   <div>
-    <div class="flex justify-between items-center mb-8">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800">Manajemen Pupuk</h1>
-        <p class="text-gray-500">Lihat, tambah, dan kelola semua jenis pupuk.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-xl font-semibold text-gray-800">{{ currentTime }}</p>
-        <p class="text-gray-500">{{ currentDate }}</p>
-      </div>
-    </div>
-
-    <div class="flex justify-end items-center mb-6">
-      <button
-        @click="openAddModal"
-        class="px-4 py-2 font-semibold text-white bg-brand-primary rounded-lg hover:bg-opacity-90"
-      >
+    <PageHeader title="Manajemen Pupuk" subtitle="Lihat, tambah, dan kelola semua jenis pupuk.">
+      <button type="button" class="btn btn-primary" @click="openAddModal">
+        <AppIcon name="plus" class="h-4 w-4" />
         Tambah Pupuk Baru
       </button>
-    </div>
+    </PageHeader>
 
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-      <table class="min-w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Nama
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              N (%)
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              P₂O₅ (%)
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              K₂O (%)
-            </th>
-            <th
-              class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              Aksi
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr v-if="isLoading">
-            <td colspan="5" class="text-center py-10 text-gray-500">Memuat data pupuk...</td>
-          </tr>
-          <tr v-else-if="errorMessage">
-            <td colspan="5" class="text-center py-10 text-red-500">{{ errorMessage }}</td>
-          </tr>
-          <tr v-else-if="fertilizers.length === 0">
-            <td colspan="5" class="text-center py-10 text-gray-500">
-              Tidak ada pupuk yang ditemukan.
-            </td>
-          </tr>
-          <tr v-for="fert in fertilizers" :key="fert.id">
-            <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ fert.name }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ fert.nPercentage ?? '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ fert.pPercentage ?? '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap">{{ fert.kPercentage ?? '-' }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <a
-                href="#"
-                @click.prevent="openEditModal(fert)"
-                class="text-indigo-600 hover:text-indigo-900"
-                >Ubah</a
-              >
-              <a
-                href="#"
-                @click.prevent="openDeleteModal(fert)"
-                class="ml-4 text-red-600 hover:text-red-900"
-                >Hapus</a
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div
-      v-if="isModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    <DataTable
+      :columns="['Nama', 'N (%)', 'P₂O₅ (%)', 'K₂O (%)', 'Aksi']"
+      :loading="isLoading"
+      :error="errorMessage"
+      :empty="fertilizers.length === 0"
+      empty-text="Belum ada pupuk. Tambahkan pupuk pertama beserta kandungan haranya."
+      :retry="fetchFertilizers"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
-        <h2 class="text-2xl font-bold mb-6">
-          {{ modalMode === 'add' ? 'Tambah Pupuk Baru' : 'Ubah Pupuk' }}
-        </h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
+      <tr v-for="fert in fertilizers" :key="fert.id">
+        <td data-label="Nama" class="font-medium text-gray-900">{{ fert.name }}</td>
+        <td data-label="N (%)">{{ fert.nPercentage ?? '-' }}</td>
+        <td data-label="P₂O₅ (%)">{{ fert.pPercentage ?? '-' }}</td>
+        <td data-label="K₂O (%)">{{ fert.kPercentage ?? '-' }}</td>
+        <td>
+          <RowActions
+            :name="fert.name"
+            @edit="openEditModal(fert)"
+            @delete="openDeleteModal(fert)"
+          />
+        </td>
+      </tr>
+    </DataTable>
+
+    <AppModal
+      v-if="isModalOpen"
+      :title="modalMode === 'add' ? 'Tambah Pupuk Baru' : 'Ubah Pupuk'"
+      :error="modalErrorMessage"
+      @close="closeModal"
+    >
+      <form class="space-y-4" @submit.prevent="saveFertilizer">
+        <div>
+          <label for="name" class="label">Nama *</label>
+          <input id="name" v-model="currentFertilizer.name" type="text" required class="input" />
         </div>
-        <form @submit.prevent="saveFertilizer">
-          <div class="mb-4">
-            <label for="name" class="block text-sm font-medium text-gray-700">Nama *</label>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label for="n_percentage" class="label">N (%)</label>
             <input
-              type="text"
-              id="name"
-              v-model="currentFertilizer.name"
-              class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              required
+              id="n_percentage"
+              v-model.number="currentFertilizer.nPercentage"
+              type="number"
+              step="0.01"
+              class="input"
             />
           </div>
-          <div class="grid grid-cols-3 gap-4 mb-6">
-            <div>
-              <label for="n_percentage" class="block text-sm font-medium text-gray-700"
-                >N (%)</label
-              >
-              <input
-                type="number"
-                step="0.01"
-                id="n_percentage"
-                v-model.number="currentFertilizer.nPercentage"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label for="p_percentage" class="block text-sm font-medium text-gray-700"
-                >P₂O₅ (%)</label
-              >
-              <input
-                type="number"
-                step="0.01"
-                id="p_percentage"
-                v-model.number="currentFertilizer.pPercentage"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label for="k_percentage" class="block text-sm font-medium text-gray-700"
-                >K₂O (%)</label
-              >
-              <input
-                type="number"
-                step="0.01"
-                id="k_percentage"
-                v-model.number="currentFertilizer.kPercentage"
-                class="mt-1 block w-full p-2 border border-gray-300 rounded-lg"
-              />
-            </div>
+          <div>
+            <label for="p_percentage" class="label">P₂O₅ (%)</label>
+            <input
+              id="p_percentage"
+              v-model.number="currentFertilizer.pPercentage"
+              type="number"
+              step="0.01"
+              class="input"
+            />
           </div>
-          <div class="flex justify-end space-x-4">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-opacity-90"
-              :disabled="isSaving"
-            >
-              {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
-            </button>
+          <div>
+            <label for="k_percentage" class="label">K₂O (%)</label>
+            <input
+              id="k_percentage"
+              v-model.number="currentFertilizer.kPercentage"
+              type="number"
+              step="0.01"
+              class="input"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        <FormActions :busy="isSaving" @cancel="closeModal" />
+      </form>
+    </AppModal>
 
-    <div
+    <ConfirmDialog
       v-if="isDeleteModalOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      :error="modalErrorMessage"
+      :busy="isSaving"
+      @close="closeDeleteModal"
+      @confirm="deleteFertilizer"
     >
-      <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-        <h2 class="text-xl font-bold mb-4">Konfirmasi Penghapusan</h2>
-        <div
-          v-if="modalErrorMessage"
-          class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4"
-          role="alert"
-        >
-          <span class="block sm:inline">{{ modalErrorMessage }}</span>
-        </div>
-        <p>Apakah Anda yakin ingin menghapus pupuk "{{ fertilizerToDelete?.name }}"?</p>
-        <div class="flex justify-end space-x-4 mt-6">
-          <button
-            @click="closeDeleteModal"
-            class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
-          >
-            Batal
-          </button>
-          <button
-            @click="deleteFertilizer"
-            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-            :disabled="isSaving"
-          >
-            {{ isSaving ? 'Menghapus...' : 'Hapus' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      Apakah Anda yakin ingin menghapus pupuk "{{ fertilizerToDelete?.name }}"?
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import AppModal from '@/components/ui/AppModal.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import FormActions from '@/components/ui/FormActions.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import RowActions from '@/components/ui/RowActions.vue'
 import { apiFetch } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 // --- STATE MANAGEMENT ---
 const fertilizers = ref([])
@@ -223,11 +115,6 @@ const modalMode = ref('add')
 const currentFertilizer = ref({ name: '', nPercentage: null, pPercentage: null, kPercentage: null })
 const fertilizerToDelete = ref(null)
 
-// Clock state
-const currentTime = ref('')
-const currentDate = ref('')
-let timeInterval
-
 // --- DATA FETCHING ---
 const fetchFertilizers = async () => {
   isLoading.value = true
@@ -240,18 +127,6 @@ const fetchFertilizers = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// --- ERROR HANDLING ---
-const setModalError = (error) => {
-  if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-    modalErrorMessage.value = error.errors.map((e) => e.message).join('; ')
-  } else {
-    modalErrorMessage.value = error.message
-  }
-  setTimeout(() => {
-    modalErrorMessage.value = ''
-  }, 5000)
 }
 
 // --- CRUD OPERATIONS ---
@@ -267,9 +142,10 @@ const saveFertilizer = async () => {
   try {
     await apiFetch(endpoint, { method, body: JSON.stringify(payload) })
     closeModal()
+    toast(`Pupuk "${payload.name}" berhasil disimpan.`)
     fetchFertilizers()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -282,9 +158,10 @@ const deleteFertilizer = async () => {
   try {
     await apiFetch(`/fertilizers/${fertilizerToDelete.value.id}`, { method: 'DELETE' })
     closeDeleteModal()
+    toast(`Pupuk "${fertilizerToDelete.value.name}" berhasil dihapus.`)
     fetchFertilizers()
   } catch (error) {
-    setModalError(error)
+    modalErrorMessage.value = error.message
   } finally {
     isSaving.value = false
   }
@@ -314,26 +191,6 @@ const openDeleteModal = (fert) => {
 const closeModal = () => (isModalOpen.value = false)
 const closeDeleteModal = () => (isDeleteModalOpen.value = false)
 
-// --- CLOCK ---
-const updateDateTime = () => {
-  const now = new Date()
-  currentTime.value =
-    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-    ' WIB'
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 // --- LIFECYCLE ---
-onMounted(() => {
-  fetchFertilizers()
-  updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
-})
-
-onUnmounted(() => clearInterval(timeInterval))
+onMounted(fetchFertilizers)
 </script>
